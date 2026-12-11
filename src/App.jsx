@@ -1,8 +1,32 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar, Users, Clock, BarChart3, Plus, Trash2, Settings, Coffee, Share2, MapPin, Phone, Code2, Image as ImageIcon, X, Download, Store, Camera, Pencil, Check } from 'lucide-react';
+import {
+  Calendar,
+  Users,
+  Clock,
+  BarChart3,
+  Plus,
+  Trash2,
+  Settings,
+  Coffee,
+  Share2,
+  MapPin,
+  Phone,
+  Code2,
+  Image as ImageIcon,
+  X,
+  Download,
+  Store,
+  Camera,
+  Pencil,
+  Check,
+  Copy,
+  MessageSquare,
+  Upload
+} from 'lucide-react';
 
 const BRANCHES = ['Dhalugama', 'Kelaniya', 'Jude Place'];
 const ROLES = ['Supervisor', 'Cashier', 'Staff', 'Training'];
+const NORMAL_WORK_HOURS = 8; // Standard daily hours before OT calculation
 
 // Convert 24h "HH:MM" -> { h12: "05", min: "30", period: "AM" }
 const parseTime24To12 = (time24 = '') => {
@@ -35,6 +59,18 @@ const buildTime24From12 = (h12, min, period) => {
     if (hour !== 12) hour += 12;
   }
   return `${String(hour).padStart(2, '0')}:${minute}`;
+};
+
+// Get previous calendar date string "YYYY-MM-DD"
+const getPreviousDateStr = (dateStr) => {
+  if (!dateStr) return '';
+  const parts = dateStr.split('-').map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return '';
+  const dt = new Date(parts[0], parts[1] - 1, parts[2] - 1);
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, '0');
+  const d = String(dt.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 };
 
 // 12-Hour AM/PM Picker Component
@@ -369,7 +405,7 @@ export default function App() {
     setBgImage('');
   };
 
-  // Helper: Calculate hours between two HH:MM strings
+  // Helper: Calculate hours between two HH:MM strings (internal use only)
   const calcDiffHours = (start, end) => {
     if (!start || !end) return 0;
     const [sh, sm] = start.split(':').map(Number);
@@ -380,7 +416,7 @@ export default function App() {
     return Math.max(0, (endMins - startMins) / 60);
   };
 
-  // Format decimal hours to "Xh Ym"
+  // Format decimal hours to "Xh Ym" (internal app user view only)
   const formatHours = (decHours) => {
     const totalMins = Math.round(decHours * 60);
     const h = Math.floor(totalMins / 60);
@@ -397,7 +433,7 @@ export default function App() {
     return `${hour12}:${m.toString().padStart(2, '0')} ${ampm}`;
   };
 
-  // Get staff shift for selectedDate (with backward compatibility for single branch)
+  // Get staff shift for a given date (with backward compatibility for single branch)
   const getShift = (staff, date = selectedDate) => {
     const raw = rosterData[date]?.[staff.id];
     const baseBranch = raw?.branch || staff.defaultBranch || BRANCHES[0];
@@ -423,12 +459,10 @@ export default function App() {
         [field]: value
       };
 
-      // Keep primary branch synced with s1Branch when s1Branch changes
       if (field === 's1Branch') {
         updated.branch = value;
       }
 
-      // If user edits time fields, automatically unmark OFF
       if (['s1In', 's1Out', 's2In', 's2Out'].includes(field) && value !== '') {
         updated.isOff = false;
       }
@@ -441,6 +475,44 @@ export default function App() {
         }
       };
     });
+  };
+
+  // Copy previous day roster to currently selectedDate
+  const copyPreviousDayRoster = () => {
+    const prevDate = getPreviousDateStr(selectedDate);
+    const prevDayRecords = rosterData[prevDate];
+
+    if (!prevDayRecords || Object.keys(prevDayRecords).length === 0) {
+      alert(`කලින් දවසේ (${prevDate}) Roster දත්ත හමු නොවුණි.`);
+      return;
+    }
+
+    setRosterData(prev => {
+      const existingCurrent = prev[selectedDate] || {};
+      const mergedCurrent = { ...existingCurrent };
+
+      Object.entries(prevDayRecords).forEach(([staffId, rec]) => {
+        if (!rec) return;
+        const baseBranch = rec.branch || BRANCHES[0];
+        mergedCurrent[staffId] = {
+          branch: baseBranch,
+          s1Branch: rec.s1Branch || baseBranch,
+          s2Branch: rec.s2Branch || rec.s1Branch || baseBranch,
+          s1In: rec.s1In || '',
+          s1Out: rec.s1Out || '',
+          s2In: rec.s2In || '',
+          s2Out: rec.s2Out || '',
+          isOff: Boolean(rec.isOff)
+        };
+      });
+
+      return {
+        ...prev,
+        [selectedDate]: mergedCurrent
+      };
+    });
+
+    showToast(`${prevDate} Roster එක ${selectedDate} වෙත Copy කළා!`);
   };
 
   // Quick presets
@@ -473,17 +545,18 @@ export default function App() {
     }
   };
 
-  // Calculate daily stats
+  // Calculate daily stats (internal app user view only)
   const getDailyStats = (shift) => {
-    if (!shift || shift.isOff) return { total: 0, breakHours: 0, s1Hours: 0, s2Hours: 0 };
+    if (!shift || shift.isOff) return { total: 0, breakHours: 0, s1Hours: 0, s2Hours: 0, otHours: 0 };
     const s1Hours = calcDiffHours(shift.s1In, shift.s1Out);
     const s2Hours = calcDiffHours(shift.s2In, shift.s2Out);
     const total = s1Hours + s2Hours;
     const breakHours = (shift.s1Out && shift.s2In) ? calcDiffHours(shift.s1Out, shift.s2In) : 0;
-    return { total, breakHours, s1Hours, s2Hours };
+    const otHours = Math.max(0, total - NORMAL_WORK_HOURS);
+    return { total, breakHours, s1Hours, s2Hours, otHours };
   };
 
-  // Build Daily Roster lines per branch (supports split branches across Session 1 & Session 2)
+  // Build Daily Roster entries per branch WITHOUT work hours
   const getDailyRosterEntries = () => {
     const branchesToInclude = branchFilter === 'All' ? BRANCHES : [branchFilter];
     const sortedAll = sortStaffByPriority(staffList);
@@ -505,7 +578,7 @@ export default function App() {
               role: roleLabel,
               photo: staff.photo || '',
               timeText: 'OFF DAY',
-              totalText: 'OFF',
+              badgeText: 'OFF',
               isOff: true
             });
           }
@@ -514,8 +587,6 @@ export default function App() {
 
         const hasS1 = Boolean(shift.s1In && shift.s1Out);
         const hasS2 = Boolean(shift.s2In && shift.s2Out);
-        const s1Hours = hasS1 ? calcDiffHours(shift.s1In, shift.s1Out) : 0;
-        const s2Hours = hasS2 ? calcDiffHours(shift.s2In, shift.s2Out) : 0;
 
         // Case 1: Both sessions exist and are in DIFFERENT branches
         if (hasS1 && hasS2 && s1Branch !== s2Branch) {
@@ -525,7 +596,7 @@ export default function App() {
               role: `${roleLabel} (Session 1)`,
               photo: staff.photo || '',
               timeText: `${formatTime12h(shift.s1In)} - ${formatTime12h(shift.s1Out)}`,
-              totalText: formatHours(s1Hours),
+              badgeText: 'SHIFT',
               isOff: false
             });
           }
@@ -535,24 +606,20 @@ export default function App() {
               role: `${roleLabel} (Session 2)`,
               photo: staff.photo || '',
               timeText: `${formatTime12h(shift.s2In)} - ${formatTime12h(shift.s2Out)}`,
-              totalText: formatHours(s2Hours),
+              badgeText: 'SHIFT',
               isOff: false
             });
           }
           return;
         }
 
-        // Case 2: Both sessions in the SAME branch (or only one session assigned)
+        // Case 2: Same branch or single session
         const parts = [];
-        let branchTotalHours = 0;
-
         if (hasS1 && s1Branch === branch) {
           parts.push(`${formatTime12h(shift.s1In)} - ${formatTime12h(shift.s1Out)}`);
-          branchTotalHours += s1Hours;
         }
         if (hasS2 && s2Branch === branch) {
           parts.push(`${formatTime12h(shift.s2In)} - ${formatTime12h(shift.s2Out)}`);
-          branchTotalHours += s2Hours;
         }
 
         if (parts.length > 0) {
@@ -561,7 +628,7 @@ export default function App() {
             role: roleLabel,
             photo: staff.photo || '',
             timeText: parts.join(' | '),
-            totalText: formatHours(branchTotalHours),
+            badgeText: 'SHIFT',
             isOff: false
           });
         } else if (!hasS1 && !hasS2 && s1Branch === branch) {
@@ -570,7 +637,7 @@ export default function App() {
             role: roleLabel,
             photo: staff.photo || '',
             timeText: 'Not Assigned',
-            totalText: '-',
+            badgeText: '-',
             isOff: false
           });
         }
@@ -582,6 +649,57 @@ export default function App() {
     });
 
     return groups;
+  };
+
+  // Build WhatsApp Text WITHOUT work hours
+  const buildRosterWhatsAppText = () => {
+    const groups = getDailyRosterEntries();
+    let msg = `📅 *${shopName.toUpperCase()} - DAILY ROSTER*\n`;
+    msg += `📆 Date: *${selectedDate}*\n`;
+    msg += `📍 Branch: *${branchFilter}*\n\n`;
+
+    if (groups.length === 0) {
+      msg += `_No staff shifts recorded for this selection._`;
+      return msg;
+    }
+
+    groups.forEach(group => {
+      msg += `🏢 *${group.branch}*\n`;
+      group.rows.forEach(row => {
+        if (row.isOff) {
+          msg += `• *${row.name}* (${row.role}) — 🔴 *OFF DAY*\n`;
+        } else {
+          msg += `• *${row.name}* (${row.role})\n   🕒 ${row.timeText}\n`;
+        }
+      });
+      msg += `\n`;
+    });
+
+    return msg.trim();
+  };
+
+  const copyRosterWhatsAppText = async () => {
+    const text = buildRosterWhatsAppText();
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const area = document.createElement('textarea');
+        area.value = text;
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand('copy');
+        document.body.removeChild(area);
+      }
+      showToast('WhatsApp Text Copy වුණා! (Hours නැතුව)');
+    } catch (err) {
+      alert('Copy කිරීමට නොහැකි විය.');
+    }
+  };
+
+  const shareRosterWhatsAppText = () => {
+    const text = buildRosterWhatsAppText();
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
   };
 
   // Helper to load image into Canvas
@@ -623,7 +741,7 @@ export default function App() {
     ctx.stroke();
   };
 
-  // Generate Canvas Poster Image for Daily Roster
+  // Generate Canvas Poster Image for Daily Roster WITHOUT work hours
   const createDailyRosterCanvas = async () => {
     const logoImg = await loadCanvasImage(shopLogo);
     const groups = getDailyRosterEntries();
@@ -721,9 +839,9 @@ export default function App() {
           ctx.fillText(row.timeText, 130, y + 45);
 
           ctx.fillStyle = row.isOff ? '#fb7185' : '#34d399';
-          ctx.font = 'bold 23px sans-serif';
+          ctx.font = 'bold 20px sans-serif';
           ctx.textAlign = 'right';
-          ctx.fillText(row.totalText, width - 70, y + 30);
+          ctx.fillText(row.badgeText, width - 70, y + 30);
           ctx.textAlign = 'left';
 
           y += 90;
@@ -753,7 +871,7 @@ export default function App() {
     link.download = `Roster-${selectedDate}-${branchFilter}.png`;
     link.href = canvas.toDataURL('image/png');
     link.click();
-    showToast('Roster Photo එක Download වුණා!');
+    showToast('Roster Photo එක Download වුණා! (Hours නැතුව)');
   };
 
   // Share Daily Roster Photo to WhatsApp
@@ -785,138 +903,117 @@ export default function App() {
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
 
-      let text = `📅 *${shopName.toUpperCase()} - DAILY ROSTER*\n📆 Date: *${selectedDate}*\n📍 Branch: *${branchFilter}*\n_Photo downloaded. Attach it in WhatsApp._`;
+      const text = `📅 *${shopName.toUpperCase()} - DAILY ROSTER*\n📆 Date: *${selectedDate}*\n📍 Branch: *${branchFilter}*\n_Photo downloaded. Attach it in WhatsApp._`;
       window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
       showToast('Photo එක Save වුණා! WhatsApp එකෙන් Attach කරන්න.');
     }, 'image/png');
   };
 
-  // Monthly Report Calculation (sorted Supervisor -> Cashier -> Others)
+  // Monthly Report Calculation (App User View Only: Worked Days, OFF Days, Total Hours, OT Hours)
   const getMonthlyReport = () => {
     const sorted = sortStaffByPriority(staffList);
     return sorted.map(staff => {
       let daysWorked = 0;
+      let offDays = 0;
       let totalHours = 0;
+      let totalOtHours = 0;
 
       Object.keys(rosterData).forEach(date => {
         if (date.startsWith(selectedMonth)) {
           const shift = rosterData[date][staff.id];
-          if (shift && !shift.isOff) {
-            const stats = getDailyStats(shift);
-            if (stats.total > 0) {
-              daysWorked += 1;
-              totalHours += stats.total;
+          if (shift) {
+            if (shift.isOff) {
+              offDays += 1;
+            } else {
+              const stats = getDailyStats(shift);
+              if (stats.total > 0) {
+                daysWorked += 1;
+                totalHours += stats.total;
+                totalOtHours += stats.otHours;
+              }
             }
           }
         }
       });
 
-      return { ...staff, daysWorked, totalHours };
+      return { ...staff, daysWorked, offDays, totalHours, totalOtHours };
     });
   };
 
-  // Generate Canvas Poster Image for Monthly Report
-  const saveMonthlyReportPhoto = async () => {
-    const logoImg = await loadCanvasImage(shopLogo);
-    const report = getMonthlyReport();
+  // Export full backup JSON file
+  const handleExportBackup = () => {
+    const backupPayload = {
+      app: 'ShopRosterManager',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      shopName,
+      shopLogo,
+      bgImage,
+      bgOverlay,
+      staffList,
+      rosterData
+    };
 
-    const avatarMap = {};
-    for (const item of report) {
-      if (item.photo && !avatarMap[item.photo]) {
-        avatarMap[item.photo] = await loadCanvasImage(item.photo);
-      }
-    }
-
-    const width = 900;
-    const height = Math.max(660, 290 + report.length * 92);
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext('2d');
-
-    const grad = ctx.createLinearGradient(0, 0, width, height);
-    grad.addColorStop(0, '#020617');
-    grad.addColorStop(0.5, '#0f172a');
-    grad.addColorStop(1, '#022c22');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, width, height);
-
-    ctx.fillStyle = '#10b981';
-    ctx.fillRect(0, 0, width, 10);
-
-    let textStartX = 50;
-    if (logoImg) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.roundRect(50, 38, 92, 92, 16);
-      ctx.clip();
-      ctx.drawImage(logoImg, 50, 38, 92, 92);
-      ctx.restore();
-      textStartX = 162;
-    }
-
-    ctx.fillStyle = '#34d399';
-    ctx.font = 'bold 34px sans-serif';
-    ctx.fillText(shopName.toUpperCase(), textStartX, 74);
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 24px sans-serif';
-    ctx.fillText('MONTHLY WORK SUMMARY', textStartX, 108);
-
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = '21px sans-serif';
-    ctx.fillText(`Month: ${selectedMonth}`, 50, 164);
-
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(50, 185);
-    ctx.lineTo(width - 50, 185);
-    ctx.stroke();
-
-    let y = 230;
-    report.forEach(item => {
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-      ctx.fillRect(50, y - 14, width - 100, 72);
-      ctx.strokeStyle = 'rgba(51, 65, 85, 0.8)';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(50, y - 14, width - 100, 72);
-
-      const letter = (item.name || '?').trim().charAt(0).toUpperCase();
-      drawCircularAvatar(ctx, item.photo ? avatarMap[item.photo] : null, letter, 92, y + 22, 25);
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 23px sans-serif';
-      ctx.fillText(`${item.name}  •  ${item.role || 'Staff'}`, 130, y + 15);
-
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '19px sans-serif';
-      ctx.fillText(`${item.defaultBranch}  •  Days: ${item.daysWorked}`, 130, y + 44);
-
-      ctx.fillStyle = '#34d399';
-      ctx.font = 'bold 24px sans-serif';
-      ctx.textAlign = 'right';
-      ctx.fillText(formatHours(item.totalHours), width - 70, y + 28);
-      ctx.textAlign = 'left';
-
-      y += 88;
-    });
-
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
-    ctx.beginPath();
-    ctx.moveTo(50, height - 85);
-    ctx.lineTo(width - 50, height - 85);
-    ctx.stroke();
-
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '20px sans-serif';
-    ctx.fillText('Developed by RUMESH DILSHAN EKANAYAKE  •  0701418815', 50, height - 42);
-
+    const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.download = `Monthly-Report-${selectedMonth}.png`;
-    link.href = canvas.toDataURL('image/png');
+    link.download = `ShopRoster-Backup-${new Date().toISOString().split('T')[0]}.json`;
+    link.href = url;
     link.click();
-    showToast('Monthly Report Photo එක Download වුණා!');
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('Backup File එක Download වුණා!');
+  };
+
+  // Import backup JSON file and restore data
+  const handleImportBackup = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const parsed = JSON.parse(event.target.result);
+        if (!Array.isArray(parsed.staffList) || typeof parsed.rosterData !== 'object') {
+          alert('වලංගු Backup file එකක් නොවේ.');
+          return;
+        }
+
+        if (!confirm('දැනට ඇති Staff සහ Roster දත්ත Backup එකේ දත්ත වලින් Replace කරන්නද?')) {
+          return;
+        }
+
+        if (typeof parsed.shopName === 'string' && parsed.shopName.trim()) {
+          setShopName(parsed.shopName.trim());
+          localStorage.setItem('shop_name', parsed.shopName.trim());
+        }
+        if (typeof parsed.shopLogo === 'string') {
+          setShopLogo(parsed.shopLogo);
+          if (parsed.shopLogo) localStorage.setItem('shop_logo', parsed.shopLogo);
+          else localStorage.removeItem('shop_logo');
+        }
+        if (typeof parsed.bgImage === 'string') {
+          setBgImage(parsed.bgImage);
+          if (parsed.bgImage) localStorage.setItem('shop_bg_image', parsed.bgImage);
+          else localStorage.removeItem('shop_bg_image');
+        }
+        if (typeof parsed.bgOverlay === 'number') {
+          setBgOverlay(parsed.bgOverlay);
+          localStorage.setItem('shop_bg_overlay', String(parsed.bgOverlay));
+        }
+
+        setStaffList(parsed.staffList);
+        setRosterData(parsed.rosterData);
+        localStorage.setItem('shop_staff_v3', JSON.stringify(parsed.staffList));
+        localStorage.setItem('shop_roster_v2', JSON.stringify(parsed.rosterData));
+
+        showToast('Backup Data සාර්ථකව Restore වුණා!');
+      } catch (err) {
+        alert('Backup file එක කියවීමේදී දෝෂයක් ඇති විය.');
+      } finally {
+        e.target.value = '';
+      }
+    };
+    reader.readAsText(file);
   };
 
   // Add Staff
@@ -947,7 +1044,7 @@ export default function App() {
     }
   };
 
-  // Filtered & sorted staff for current date view (shows staff if either Session 1 OR Session 2 matches selected branch)
+  // Filtered & sorted staff for current date view
   const filteredStaff = sortStaffByPriority(
     staffList.filter(staff => {
       if (branchFilter === 'All') return true;
@@ -1018,14 +1115,14 @@ export default function App() {
 
       {/* Main Content */}
       <main className="p-4 max-w-lg mx-auto relative z-10">
-        
+
         {/* TAB 1: DAILY ROSTER */}
         {activeTab === 'roster' && (
           <div className="space-y-4">
-            {/* Date Picker & Photo / WhatsApp Actions Card */}
+            {/* Date Picker, Copy Previous Day & Share Actions Card */}
             <div className="bg-slate-900/85 backdrop-blur-md p-3.5 rounded-xl border border-slate-800/80 space-y-3">
-              <div className="flex items-center justify-between">
-                <label className="text-sm font-medium text-slate-300 flex items-center gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-sm font-medium text-slate-300 flex items-center gap-2 shrink-0">
                   <Calendar className="w-4 h-4 text-emerald-400" />
                   දිනය:
                 </label>
@@ -1036,6 +1133,16 @@ export default function App() {
                   className="bg-slate-800 text-white text-sm px-3 py-1.5 rounded-lg border border-slate-700 focus:outline-none focus:border-emerald-500"
                 />
               </div>
+
+              {/* Copy Previous Day Button */}
+              <button
+                type="button"
+                onClick={copyPreviousDayRoster}
+                className="w-full bg-slate-800/90 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-semibold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                ඊයේ Roster එක ({getPreviousDateStr(selectedDate)}) Copy කරන්න
+              </button>
 
               {/* Branch Filter Tabs */}
               <div className="flex gap-1.5 overflow-x-auto pb-1">
@@ -1054,7 +1161,7 @@ export default function App() {
                 ))}
               </div>
 
-              {/* Photo Save & WhatsApp Share Buttons */}
+              {/* Photo Save & WhatsApp Photo Share (No Hours) */}
               <div className="grid grid-cols-2 gap-2">
                 <button
                   onClick={saveDailyRosterPhoto}
@@ -1071,9 +1178,29 @@ export default function App() {
                   WhatsApp Photo
                 </button>
               </div>
+
+              {/* WhatsApp Text Copy & Send (No Hours) */}
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={copyRosterWhatsAppText}
+                  className="bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all"
+                >
+                  <Copy className="w-3.5 h-3.5 text-emerald-400" />
+                  Copy WA Text
+                </button>
+                <button
+                  type="button"
+                  onClick={shareRosterWhatsAppText}
+                  className="bg-emerald-950/80 hover:bg-emerald-900/80 text-emerald-300 border border-emerald-500/30 font-semibold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all"
+                >
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  Send WA Text
+                </button>
+              </div>
             </div>
 
-            {/* Staff Roster Cards */}
+            {/* Staff Roster Cards (App User View: Hours Shown Here) */}
             {filteredStaff.length === 0 ? (
               <div className="text-center py-10 text-slate-400 text-sm bg-slate-900/70 backdrop-blur-md rounded-xl p-4">
                 මෙම Branch එකට සේවකයන් නොමැත. "Staff" ටැබ් එකෙන් සේවකයන් ඇතුළත් කරන්න.
@@ -1106,7 +1233,12 @@ export default function App() {
                         {shift.isOff ? (
                           <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-400">OFF DAY</span>
                         ) : (
-                          <span className="text-sm font-bold text-emerald-400">මුළු: {formatHours(stats.total)}</span>
+                          <div className="space-y-0.5">
+                            <div className="text-sm font-bold text-emerald-400">මුළු: {formatHours(stats.total)}</div>
+                            {stats.otHours > 0 && (
+                              <div className="text-[10px] font-semibold text-amber-300">OT: {formatHours(stats.otHours)}</div>
+                            )}
+                          </div>
                         )}
                       </div>
                     </div>
@@ -1219,10 +1351,10 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 2: MONTHLY REPORT */}
+        {/* TAB 2: MONTHLY REPORT (APP USER ONLY - PRIVATE SUMMARY) */}
         {activeTab === 'report' && (
           <div className="space-y-4">
-            <div className="bg-slate-900/85 backdrop-blur-md p-3.5 rounded-xl border border-slate-800/80 space-y-3">
+            <div className="bg-slate-900/85 backdrop-blur-md p-3.5 rounded-xl border border-slate-800/80 space-y-2">
               <div className="flex items-center justify-between">
                 <label className="text-sm font-medium text-slate-300">මාසය තෝරන්න:</label>
                 <input
@@ -1232,14 +1364,9 @@ export default function App() {
                   className="bg-slate-800 text-white text-sm px-3 py-1.5 rounded-lg border border-slate-700"
                 />
               </div>
-
-              <button
-                onClick={saveMonthlyReportPhoto}
-                className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-4 rounded-lg text-sm flex items-center justify-center gap-2"
-              >
-                <Download className="w-4 h-4" />
-                Monthly Report Photo Save කරන්න
-              </button>
+              <p className="text-[11px] text-emerald-300/90">
+                App User View Only • පැය ගණන් සහ මාසික වාර්තාව ඇප් එක තුළ පමණි (OT threshold: {NORMAL_WORK_HOURS}h/day).
+              </p>
             </div>
 
             <div className="space-y-3">
@@ -1250,7 +1377,9 @@ export default function App() {
                       <StaffAvatar staff={item} size="md" />
                       <div className="min-w-0">
                         <h3 className="font-bold text-white truncate">{item.name}</h3>
-                        <p className="text-xs text-slate-400 truncate">{item.role} • <span className="text-emerald-400">{item.defaultBranch}</span></p>
+                        <p className="text-xs text-slate-400 truncate">
+                          {item.role} • <span className="text-emerald-400">{item.defaultBranch}</span>
+                        </p>
                       </div>
                     </div>
                     <span className="bg-emerald-500/10 text-emerald-400 text-xs font-bold px-2.5 py-1 rounded-full shrink-0">
@@ -1261,11 +1390,19 @@ export default function App() {
                   <div className="grid grid-cols-2 gap-2 text-center">
                     <div className="bg-slate-950/70 p-2.5 rounded-lg">
                       <p className="text-[11px] text-slate-400">වැඩ කළ දවස්</p>
-                      <p className="text-base font-bold text-white mt-0.5">{item.daysWorked} Days</p>
+                      <p className="text-sm font-bold text-white mt-0.5">{item.daysWorked} Days</p>
+                    </div>
+                    <div className="bg-slate-950/70 p-2.5 rounded-lg">
+                      <p className="text-[11px] text-slate-400">OFF දවස්</p>
+                      <p className="text-sm font-bold text-rose-400 mt-0.5">{item.offDays} Days</p>
                     </div>
                     <div className="bg-slate-950/70 p-2.5 rounded-lg">
                       <p className="text-[11px] text-slate-400">මාසික මුළු පැය</p>
-                      <p className="text-base font-bold text-emerald-400 mt-0.5">{formatHours(item.totalHours)}</p>
+                      <p className="text-sm font-bold text-emerald-400 mt-0.5">{formatHours(item.totalHours)}</p>
+                    </div>
+                    <div className="bg-slate-950/70 p-2.5 rounded-lg">
+                      <p className="text-[11px] text-slate-400">අතිරේක පැය (OT)</p>
+                      <p className="text-sm font-bold text-amber-300 mt-0.5">{formatHours(item.totalOtHours)}</p>
                     </div>
                   </div>
                 </div>
@@ -1499,9 +1636,42 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 4: SETTINGS (LOGO, BACKGROUND PHOTO & DEVELOPER INFO) */}
+        {/* TAB 4: SETTINGS (BACKUP/RESTORE, LOGO, BACKGROUND PHOTO & DEVELOPER INFO) */}
         {activeTab === 'settings' && (
           <div className="space-y-4">
+            {/* Backup & Restore Card */}
+            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
+              <h2 className="text-base font-bold text-white flex items-center gap-2">
+                <Download className="w-4 h-4 text-emerald-400" />
+                Backup & Restore Data
+              </h2>
+              <p className="text-xs text-slate-400">
+                සියලුම Staff, Roster, Logo සහ Background දත්ත Backup file එකක් ලෙස save කර වෙනත් device එකකට restore කරන්න.
+              </p>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={handleExportBackup}
+                  className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5"
+                >
+                  <Download className="w-4 h-4" />
+                  Export Backup
+                </button>
+
+                <label className="bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-bold py-2.5 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+                  <Upload className="w-4 h-4" />
+                  Import Backup
+                  <input
+                    type="file"
+                    accept="application/json,.json"
+                    onChange={handleImportBackup}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+            </div>
+
             {/* Shop Logo & Name Customization */}
             <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
               <h2 className="text-base font-bold text-white flex items-center gap-2">
