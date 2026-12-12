@@ -702,7 +702,7 @@ export default function App() {
     ctx.restore();
 
     ctx.strokeStyle = 'rgba(52, 211, 153, 0.75)';
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.arc(cx, cy, radius, 0, Math.PI * 2);
     ctx.stroke();
@@ -723,16 +723,20 @@ export default function App() {
 
     const getRowBoxHeight = (row) => {
       const extraLines = Math.max(0, row.timeLines.length - 1);
-      return 80 + extraLines * 24;
+      return 98 + extraLines * 30;
     };
 
     const contentHeight = groups.reduce((acc, g) => {
-      const rowsSum = g.rows.reduce((rAcc, r) => rAcc + getRowBoxHeight(r) + 14, 0);
-      return acc + 58 + rowsSum + 14;
+      const rowsSum = g.rows.reduce((rAcc, r) => rAcc + getRowBoxHeight(r) + 18, 0);
+      return acc + 72 + rowsSum + 18;
     }, 0);
 
-    const width = 900;
-    const height = Math.max(700, 230 + Math.max(140, contentHeight) + 95);
+    // 9:16 portrait ratio (1080x1920), expanding height smoothly if many rows exist
+    const width = 1080;
+    const minPortraitHeight = 1920;
+    const neededHeight = 270 + Math.max(200, contentHeight) + 120;
+    const height = Math.max(minPortraitHeight, neededHeight);
+
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
@@ -746,98 +750,99 @@ export default function App() {
     ctx.fillRect(0, 0, width, height);
 
     ctx.fillStyle = '#10b981';
-    ctx.fillRect(0, 0, width, 10);
+    ctx.fillRect(0, 0, width, 14);
 
-    let textStartX = 50;
+    let textStartX = 56;
     if (logoImg) {
       ctx.save();
       ctx.beginPath();
-      ctx.roundRect(50, 38, 92, 92, 16);
+      ctx.roundRect(56, 46, 108, 108, 20);
       ctx.clip();
-      ctx.drawImage(logoImg, 50, 38, 92, 92);
+      ctx.drawImage(logoImg, 56, 46, 108, 108);
       ctx.restore();
-      textStartX = 162;
+      textStartX = 186;
     }
 
     ctx.fillStyle = '#34d399';
-    ctx.font = 'bold 34px sans-serif';
-    ctx.fillText(shopName.toUpperCase(), textStartX, 74);
+    ctx.font = 'bold 40px sans-serif';
+    ctx.fillText(shopName.toUpperCase(), textStartX, 88);
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 24px sans-serif';
-    ctx.fillText('DAILY SHIFT ROSTER', textStartX, 108);
+    ctx.font = 'bold 28px sans-serif';
+    ctx.fillText('DAILY SHIFT ROSTER', textStartX, 128);
 
     ctx.fillStyle = '#cbd5e1';
-    ctx.font = '21px sans-serif';
-    ctx.fillText(`Date: ${selectedDate}   •   Branch: ${branchFilter}`, 50, 164);
+    ctx.font = '25px sans-serif';
+    ctx.fillText(`Date: ${selectedDate}   •   Branch: ${branchFilter}`, 56, 194);
 
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.moveTo(50, 185);
-    ctx.lineTo(width - 50, 185);
+    ctx.moveTo(56, 220);
+    ctx.lineTo(width - 56, 220);
     ctx.stroke();
 
-    let y = 230;
+    let y = 274;
 
     if (groups.length === 0) {
       ctx.fillStyle = '#94a3b8';
-      ctx.font = '26px sans-serif';
-      ctx.fillText('No staff shifts recorded for this selection.', 50, y + 30);
+      ctx.font = '30px sans-serif';
+      ctx.fillText('No staff shifts recorded for this selection.', 56, y + 36);
     } else {
       groups.forEach(group => {
         ctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
-        ctx.fillRect(50, y - 28, width - 100, 42);
+        ctx.fillRect(56, y - 34, width - 112, 50);
         ctx.fillStyle = '#6ee7b7';
-        ctx.font = 'bold 22px sans-serif';
-        ctx.fillText(`BRANCH: ${group.branch.toUpperCase()}`, 66, y);
-        y += 30;
+        ctx.font = 'bold 26px sans-serif';
+        ctx.fillText(`BRANCH: ${group.branch.toUpperCase()}`, 76, y);
+        y += 36;
 
         group.rows.forEach(row => {
           const boxH = getRowBoxHeight(row);
 
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-          ctx.fillRect(50, y - 14, width - 100, boxH);
-          ctx.strokeStyle = 'rgba(51, 65, 85, 0.8)';
-          ctx.lineWidth = 1.5;
-          ctx.strokeRect(50, y - 14, width - 100, boxH);
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+          ctx.fillRect(56, y - 16, width - 112, boxH);
+          ctx.strokeStyle = 'rgba(51, 65, 85, 0.85)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(56, y - 16, width - 112, boxH);
 
           const letter = (row.name || '?').trim().charAt(0).toUpperCase();
-          const avatarCenterY = y - 14 + boxH / 2;
-          drawCircularAvatar(ctx, row.photo ? avatarMap[row.photo] : null, letter, 92, avatarCenterY, 25);
+          const avatarCenterY = y - 16 + boxH / 2;
+          drawCircularAvatar(ctx, row.photo ? avatarMap[row.photo] : null, letter, 106, avatarCenterY, 30);
 
           ctx.fillStyle = '#ffffff';
-          ctx.font = 'bold 23px sans-serif';
-          ctx.fillText(`${row.name}  •  ${row.role}`, 130, y + 14);
+          ctx.font = 'bold 28px sans-serif';
+          ctx.fillText(`${row.name}  •  ${row.role}`, 152, y + 18);
 
           row.timeLines.forEach((line, lineIdx) => {
-            ctx.fillStyle = row.isOff ? '#fb7185' : '#cbd5e1';
-            ctx.font = '19px sans-serif';
-            ctx.fillText(line, 130, y + 43 + lineIdx * 24);
+            ctx.fillStyle = row.isOff ? '#fb7185' : '#e2e8f0';
+            ctx.font = '23px sans-serif';
+            ctx.fillText(line, 152, y + 52 + lineIdx * 30);
           });
 
           ctx.fillStyle = row.isOff ? '#fb7185' : '#34d399';
-          ctx.font = 'bold 20px sans-serif';
+          ctx.font = 'bold 24px sans-serif';
           ctx.textAlign = 'right';
-          ctx.fillText(row.badgeText, width - 70, avatarCenterY + 6);
+          ctx.fillText(row.badgeText, width - 80, avatarCenterY + 8);
           ctx.textAlign = 'left';
 
-          y += boxH + 14;
+          y += boxH + 18;
         });
 
-        y += 14;
+        y += 18;
       });
     }
 
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(50, height - 85);
-    ctx.lineTo(width - 50, height - 85);
+    ctx.moveTo(56, height - 102);
+    ctx.lineTo(width - 56, height - 102);
     ctx.stroke();
 
     ctx.fillStyle = '#94a3b8';
-    ctx.font = '20px sans-serif';
-    ctx.fillText('Developed by RUMESH DILSHAN EKANAYAKE  •  0701418815', 50, height - 42);
+    ctx.font = '23px sans-serif';
+    ctx.fillText('Developed by RUMESH DILSHAN EKANAYAKE  •  0701418815', 56, height - 50);
 
     return canvas;
   };
