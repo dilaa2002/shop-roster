@@ -691,17 +691,17 @@ export default function App() {
     if (img) {
       ctx.drawImage(img, cx - radius, cy - radius, radius * 2, radius * 2);
     } else {
-      ctx.fillStyle = 'rgba(16, 185, 129, 0.25)';
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.28)';
       ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
-      ctx.fillStyle = '#6ee7b7';
-      ctx.font = `bold ${Math.round(radius * 1.05)}px sans-serif`;
+      ctx.fillStyle = '#a7f3d0';
+      ctx.font = `bold ${Math.round(radius * 1.08)}px sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(fallbackLetter, cx, cy + 1);
     }
     ctx.restore();
 
-    ctx.strokeStyle = 'rgba(52, 211, 153, 0.75)';
+    ctx.strokeStyle = 'rgba(52, 211, 153, 0.85)';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.arc(cx, cy, radius, 0, Math.PI * 2);
@@ -723,18 +723,18 @@ export default function App() {
 
     const getRowBoxHeight = (row) => {
       const extraLines = Math.max(0, row.timeLines.length - 1);
-      return 98 + extraLines * 30;
+      return 102 + extraLines * 36;
     };
 
     const contentHeight = groups.reduce((acc, g) => {
-      const rowsSum = g.rows.reduce((rAcc, r) => rAcc + getRowBoxHeight(r) + 18, 0);
-      return acc + 72 + rowsSum + 18;
+      const rowsSum = g.rows.reduce((rAcc, r) => rAcc + getRowBoxHeight(r) + 16, 0);
+      return acc + 68 + rowsSum + 16;
     }, 0);
 
-    // 9:16 portrait ratio (1080x1920), expanding height smoothly if many rows exist
-    const width = 1080;
-    const minPortraitHeight = 1920;
-    const neededHeight = 270 + Math.max(200, contentHeight) + 120;
+    // 9:16 portrait ratio (720x1280) with large, crisp typography
+    const width = 720;
+    const minPortraitHeight = 1280;
+    const neededHeight = 230 + Math.max(160, contentHeight) + 96;
     const height = Math.max(minPortraitHeight, neededHeight);
 
     const canvas = document.createElement('canvas');
@@ -750,99 +750,99 @@ export default function App() {
     ctx.fillRect(0, 0, width, height);
 
     ctx.fillStyle = '#10b981';
-    ctx.fillRect(0, 0, width, 14);
+    ctx.fillRect(0, 0, width, 12);
 
-    let textStartX = 56;
+    let textStartX = 36;
     if (logoImg) {
       ctx.save();
       ctx.beginPath();
-      ctx.roundRect(56, 46, 108, 108, 20);
+      ctx.roundRect(36, 32, 84, 84, 16);
       ctx.clip();
-      ctx.drawImage(logoImg, 56, 46, 108, 108);
+      ctx.drawImage(logoImg, 36, 32, 84, 84);
       ctx.restore();
-      textStartX = 186;
+      textStartX = 136;
     }
 
     ctx.fillStyle = '#34d399';
-    ctx.font = 'bold 40px sans-serif';
-    ctx.fillText(shopName.toUpperCase(), textStartX, 88);
+    ctx.font = 'bold 38px sans-serif';
+    ctx.fillText(shopName.toUpperCase(), textStartX, 68);
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 28px sans-serif';
-    ctx.fillText('DAILY SHIFT ROSTER', textStartX, 128);
+    ctx.font = 'bold 26px sans-serif';
+    ctx.fillText('DAILY SHIFT ROSTER', textStartX, 104);
 
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = '25px sans-serif';
-    ctx.fillText(`Date: ${selectedDate}   •   Branch: ${branchFilter}`, 56, 194);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = 'bold 24px sans-serif';
+    ctx.fillText(`Date: ${selectedDate}  •  ${branchFilter}`, 36, 158);
 
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(56, 220);
-    ctx.lineTo(width - 56, 220);
+    ctx.moveTo(36, 180);
+    ctx.lineTo(width - 36, 180);
     ctx.stroke();
 
-    let y = 274;
+    let y = 224;
 
     if (groups.length === 0) {
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '30px sans-serif';
-      ctx.fillText('No staff shifts recorded for this selection.', 56, y + 36);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = 'bold 28px sans-serif';
+      ctx.fillText('No staff shifts recorded for this selection.', 36, y + 32);
     } else {
       groups.forEach(group => {
-        ctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
-        ctx.fillRect(56, y - 34, width - 112, 50);
-        ctx.fillStyle = '#6ee7b7';
-        ctx.font = 'bold 26px sans-serif';
-        ctx.fillText(`BRANCH: ${group.branch.toUpperCase()}`, 76, y);
-        y += 36;
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.2)';
+        ctx.fillRect(36, y - 28, width - 72, 46);
+        ctx.fillStyle = '#a7f3d0';
+        ctx.font = 'bold 25px sans-serif';
+        ctx.fillText(`BRANCH: ${group.branch.toUpperCase()}`, 50, y + 3);
+        y += 34;
 
         group.rows.forEach(row => {
           const boxH = getRowBoxHeight(row);
 
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-          ctx.fillRect(56, y - 16, width - 112, boxH);
-          ctx.strokeStyle = 'rgba(51, 65, 85, 0.85)';
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+          ctx.fillRect(36, y - 14, width - 72, boxH);
+          ctx.strokeStyle = 'rgba(71, 85, 105, 0.9)';
           ctx.lineWidth = 2;
-          ctx.strokeRect(56, y - 16, width - 112, boxH);
+          ctx.strokeRect(36, y - 14, width - 72, boxH);
 
           const letter = (row.name || '?').trim().charAt(0).toUpperCase();
-          const avatarCenterY = y - 16 + boxH / 2;
-          drawCircularAvatar(ctx, row.photo ? avatarMap[row.photo] : null, letter, 106, avatarCenterY, 30);
+          const avatarCenterY = y - 14 + boxH / 2;
+          drawCircularAvatar(ctx, row.photo ? avatarMap[row.photo] : null, letter, 82, avatarCenterY, 30);
 
           ctx.fillStyle = '#ffffff';
-          ctx.font = 'bold 28px sans-serif';
-          ctx.fillText(`${row.name}  •  ${row.role}`, 152, y + 18);
+          ctx.font = 'bold 31px sans-serif';
+          ctx.fillText(`${row.name}  •  ${row.role}`, 124, y + 18);
 
           row.timeLines.forEach((line, lineIdx) => {
-            ctx.fillStyle = row.isOff ? '#fb7185' : '#e2e8f0';
-            ctx.font = '23px sans-serif';
-            ctx.fillText(line, 152, y + 52 + lineIdx * 30);
+            ctx.fillStyle = row.isOff ? '#fda4af' : '#f8fafc';
+            ctx.font = 'bold 27px sans-serif';
+            ctx.fillText(line, 124, y + 54 + lineIdx * 36);
           });
 
-          ctx.fillStyle = row.isOff ? '#fb7185' : '#34d399';
-          ctx.font = 'bold 24px sans-serif';
+          ctx.fillStyle = row.isOff ? '#fda4af' : '#34d399';
+          ctx.font = 'bold 23px sans-serif';
           ctx.textAlign = 'right';
-          ctx.fillText(row.badgeText, width - 80, avatarCenterY + 8);
+          ctx.fillText(row.badgeText, width - 52, avatarCenterY + 8);
           ctx.textAlign = 'left';
 
-          y += boxH + 18;
+          y += boxH + 16;
         });
 
-        y += 18;
+        y += 16;
       });
     }
 
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(56, height - 102);
-    ctx.lineTo(width - 56, height - 102);
+    ctx.moveTo(36, height - 84);
+    ctx.lineTo(width - 36, height - 84);
     ctx.stroke();
 
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '23px sans-serif';
-    ctx.fillText('Developed by RUMESH DILSHAN EKANAYAKE  •  0701418815', 56, height - 50);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = 'bold 21px sans-serif';
+    ctx.fillText('Developed by RUMESH DILSHAN EKANAYAKE  •  0701418815', 36, height - 40);
 
     return canvas;
   };
