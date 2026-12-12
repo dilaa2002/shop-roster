@@ -821,7 +821,6 @@ export default function App() {
       return acc + 68 + rowsSum + 16;
     }, 0);
 
-    // 9:16 portrait ratio (720x1280) with large, crisp typography
     const width = 720;
     const minPortraitHeight = 1280;
     const neededHeight = 230 + Math.max(160, contentHeight) + 96;
@@ -1610,4 +1609,414 @@ export default function App() {
 
                 <div className="flex-1">
                   <p className="text-xs font-medium text-slate-200">Round Staff Photo</p>
-                  <p className="text-[11px] text-slate-400">නම ළඟින් රවු
+                  <p className="text-[11px] text-slate-400">නම ළඟින් රවුමට පෙන්වීමට Photo එකක් තෝරන්න.</p>
+                  {newStaffPhoto && (
+                    <button
+                      type="button"
+                      onClick={() => setNewStaffPhoto('')}
+                      className="text-[11px] text-rose-400 mt-0.5 underline"
+                    >
+                      Photo ඉවත් කරන්න
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <input
+                type="text"
+                placeholder="නම (උදා: කසුන්)"
+                value={newStaffName}
+                onChange={(e) => setNewStaffName(e.target.value)}
+                className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
+                required
+              />
+
+              <div>
+                <label className="text-xs text-slate-400 block mb-1">තනතුර (Role) තෝරන්න:</label>
+                <select
+                  value={newStaffRole}
+                  onChange={(e) => setNewStaffRole(e.target.value)}
+                  className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
+                >
+                  {ROLES.map(r => (
+                    <option key={r} value={r}>{r}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-xs text-slate-400 block mb-1">ප්‍රධාන Branch එක තෝරන්න:</label>
+                <select
+                  value={newStaffBranch}
+                  onChange={(e) => setNewStaffBranch(e.target.value)}
+                  className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
+                >
+                  {BRANCHES.map(b => (
+                    <option key={b} value={b}>{b}</option>
+                  ))}
+                </select>
+              </div>
+
+              <button
+                type="submit"
+                className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2 rounded-lg text-sm flex items-center justify-center gap-1.5"
+              >
+                <Plus className="w-4 h-4" /> Add Staff
+              </button>
+            </form>
+
+            <div className="space-y-2.5">
+              {sortStaffByPriority(staffList).map(staff => {
+                const isEditing = editingStaffId === staff.id;
+
+                if (isEditing) {
+                  return (
+                    <div key={staff.id} className="bg-slate-900/95 backdrop-blur-md p-4 rounded-xl border border-emerald-500/50 space-y-3 shadow-lg">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-emerald-400 uppercase">Edit Staff Details</span>
+                        <button
+                          type="button"
+                          onClick={() => setEditingStaffId(null)}
+                          className="text-slate-400 hover:text-white text-xs flex items-center gap-1"
+                        >
+                          <X className="w-4 h-4" /> Cancel
+                        </button>
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        <label className="relative cursor-pointer shrink-0" title="Photo වෙනස් කරන්න">
+                          {editPhoto ? (
+                            <img
+                              src={editPhoto}
+                              alt={editName}
+                              className="w-14 h-14 rounded-full object-cover border-2 border-emerald-500"
+                            />
+                          ) : (
+                            <div className="w-14 h-14 rounded-full bg-slate-800 border-2 border-dashed border-emerald-500/50 flex flex-col items-center justify-center text-emerald-400">
+                              <Camera className="w-5 h-5" />
+                              <span className="text-[8px] font-bold mt-0.5">PHOTO</span>
+                            </div>
+                          )}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handleEditStaffPhoto}
+                            className="hidden"
+                          />
+                        </label>
+                        <div className="flex-1 space-y-1">
+                          <p className="text-xs text-slate-300">Photo වෙනස් කිරීමට රවුම ඔබන්න</p>
+                          {editPhoto && (
+                            <button
+                              type="button"
+                              onClick={() => setEditPhoto('')}
+                              className="text-[11px] text-rose-400 underline"
+                            >
+                              Photo ඉවත් කරන්න
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="text-[11px] text-slate-400 block mb-1">නම:</label>
+                        <input
+                          type="text"
+                          value={editName}
+                          onChange={(e) => setEditName(e.target.value)}
+                          className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="text-[11px] text-slate-400 block mb-1">තනතුර:</label>
+                          <select
+                            value={editRole}
+                            onChange={(e) => setEditRole(e.target.value)}
+                            className="w-full bg-slate-800 text-white text-xs px-2.5 py-2 rounded-lg border border-slate-700"
+                          >
+                            {ROLES.map(r => (
+                              <option key={r} value={r}>{r}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="text-[11px] text-slate-400 block mb-1">Branch:</label>
+                          <select
+                            value={editBranch}
+                            onChange={(e) => setEditBranch(e.target.value)}
+                            className="w-full bg-slate-800 text-white text-xs px-2.5 py-2 rounded-lg border border-slate-700"
+                          >
+                            {BRANCHES.map(b => (
+                              <option key={b} value={b}>{b}</option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => saveEditStaff(staff.id)}
+                        className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 rounded-lg text-xs flex items-center justify-center gap-1.5"
+                      >
+                        <Check className="w-4 h-4" /> Save Changes
+                      </button>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div key={staff.id} className="bg-slate-900/85 backdrop-blur-md p-3.5 rounded-xl border border-slate-800/80 flex justify-between items-center gap-2">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <StaffAvatar staff={staff} size="md" />
+                      <div className="min-w-0">
+                        <h4 className="font-semibold text-sm text-white truncate">{staff.name}</h4>
+                        <p className="text-xs text-slate-400 truncate">
+                          <span className="text-emerald-300 font-medium">{staff.role}</span> • <span className="text-emerald-400">{staff.defaultBranch}</span>
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => startEditStaff(staff)}
+                        className="text-emerald-400 hover:bg-emerald-500/10 p-2 rounded-lg"
+                        title="Edit Details"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteStaff(staff.id)}
+                        className="text-rose-400 hover:bg-rose-500/10 p-2 rounded-lg"
+                        title="Delete Staff"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'settings' && (
+          <div className="space-y-4">
+            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
+              <h2 className="text-base font-bold text-white flex items-center gap-2">
+                <Download className="w-4 h-4 text-emerald-400" />
+                Backup & Restore Data
+              </h2>
+              <p className="text-xs text-slate-400">
+                සියලුම Staff, Roster, Logo සහ Background දත්ත Backup file එකක් ලෙස save කර වෙනත් device එකකට restore කරන්න.
+              </p>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={handleExportBackup}
+                  className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5"
+                >
+                  <Download className="w-4 h-4" />
+                  Export Backup
+                </button>
+
+                <label className="bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-bold py-2.5 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+                  <Upload className="w-4 h-4" />
+                  Import Backup
+                  <input
+                    type="file"
+                    accept="application/json,.json"
+                    onChange={handleImportBackup}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
+              <h2 className="text-base font-bold text-white flex items-center gap-2">
+                <Store className="w-4 h-4 text-emerald-400" />
+                Shop Logo & Name (උඩ Logo Bar එක)
+              </h2>
+
+              <div>
+                <label className="text-xs text-slate-400 block mb-1">Shop එකේ නම:</label>
+                <input
+                  type="text"
+                  value={shopName}
+                  onChange={(e) => setShopName(e.target.value)}
+                  placeholder="Shop Name"
+                  className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
+                />
+              </div>
+
+              <div className="flex items-center gap-3 pt-1">
+                {shopLogo ? (
+                  <img
+                    src={shopLogo}
+                    alt="Preview"
+                    className="w-14 h-14 rounded-xl object-cover border border-emerald-500/50 shrink-0"
+                  />
+                ) : (
+                  <div className="w-14 h-14 rounded-xl bg-slate-800 border border-dashed border-slate-600 flex items-center justify-center text-slate-500 shrink-0">
+                    <Store className="w-6 h-6" />
+                  </div>
+                )}
+
+                <div className="flex-1 flex gap-2">
+                  <label className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 px-3 rounded-lg text-xs text-center cursor-pointer flex items-center justify-center gap-1.5">
+                    <ImageIcon className="w-4 h-4" />
+                    {shopLogo ? 'Logo වෙනස් කරන්න' : 'Logo Photo දාන්න'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleLogoUpload}
+                      className="hidden"
+                    />
+                  </label>
+
+                  {shopLogo && (
+                    <button
+                      onClick={removeShopLogo}
+                      className="bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 border border-rose-500/30 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
+              <h2 className="text-base font-bold text-white flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-emerald-400" />
+                Default Black Vector Poster (10 Styles)
+              </h2>
+              <div className="grid grid-cols-2 gap-2">
+                {VECTOR_POSTERS.map(poster => (
+                  <button
+                    key={poster.id}
+                    type="button"
+                    onClick={() => setSelectedPosterId(poster.id)}
+                    className={`py-2 px-2.5 rounded-lg text-xs font-bold border text-left transition-all ${
+                      selectedPosterId === poster.id
+                        ? 'bg-slate-800 text-white border-emerald-400'
+                        : 'bg-slate-950/70 text-slate-300 border-slate-800'
+                    }`}
+                  >
+                    {poster.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
+              <h2 className="text-base font-bold text-white flex items-center gap-2">
+                <ImageIcon className="w-4 h-4 text-emerald-400" />
+                App Background Photo (Wallpaper)
+              </h2>
+              <p className="text-xs text-slate-400">
+                ඔයාගේ Gallery එකෙන් කැමති Photo එකක් App එකේ Background එකට දාන්න පුළුවන්.
+              </p>
+
+              <div className="flex gap-2">
+                <label className="flex-1 bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 font-semibold py-2.5 px-3 rounded-lg text-xs text-center cursor-pointer flex items-center justify-center gap-1.5">
+                  <ImageIcon className="w-4 h-4" />
+                  {bgImage ? 'Background වෙනස් කරන්න' : 'Background Photo තෝරන්න'}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleBgUpload}
+                    className="hidden"
+                  />
+                </label>
+
+                {bgImage && (
+                  <button
+                    onClick={removeBgImage}
+                    className="bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 border border-rose-500/30 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1"
+                  >
+                    <X className="w-4 h-4" /> Remove
+                  </button>
+                )}
+              </div>
+
+              {bgImage && (
+                <div className="pt-2 space-y-1.5">
+                  <div className="flex justify-between text-xs text-slate-300">
+                    <span>Background අඳුරු ගතිය (Darkness):</span>
+                    <span className="font-bold text-emerald-400">{bgOverlay}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="20"
+                    max="95"
+                    value={bgOverlay}
+                    onChange={(e) => setBgOverlay(Number(e.target.value))}
+                    className="w-full accent-emerald-500"
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="bg-gradient-to-br from-slate-900/90 to-slate-800/90 backdrop-blur-md p-5 rounded-xl border border-emerald-500/30 text-center space-y-2 shadow-lg">
+              <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-emerald-500/10 text-emerald-400 mb-1">
+                <Code2 className="w-5 h-5" />
+              </div>
+              <p className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Developed By</p>
+              <h3 className="text-base font-bold text-white tracking-wide">RUMESH DILSHAN EKANAYAKE</h3>
+              <div className="pt-1">
+                <a
+                  href="tel:0701418815"
+                  className="inline-flex items-center gap-2 bg-slate-950/80 hover:bg-slate-950 text-emerald-400 font-semibold text-sm px-4 py-2 rounded-full border border-slate-700"
+                >
+                  <Phone className="w-4 h-4" />
+                  0701418815
+                </a>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <footer className="mt-8 pt-4 border-t border-slate-800/80 text-center text-[11px] text-slate-400 space-y-0.5">
+          <p>Developed by <span className="text-slate-200 font-semibold">RUMESH DILSHAN EKANAYAKE</span></p>
+          <p>Contact: <a href="tel:0701418815" className="text-emerald-400 font-medium">0701418815</a></p>
+        </footer>
+      </main>
+
+      <nav className="fixed bottom-0 left-0 right-0 bg-slate-900/90 backdrop-blur-md border-t border-slate-800/80 flex justify-around py-2 z-20">
+        <button
+          onClick={() => setActiveTab('roster')}
+          className={`flex flex-col items-center gap-1 px-3 py-1 rounded-lg ${activeTab === 'roster' ? 'text-emerald-400' : 'text-slate-400'}`}
+        >
+          <Clock className="w-5 h-5" />
+          <span className="text-[10px] font-medium">Daily Roster</span>
+        </button>
+        <button
+          onClick={() => setActiveTab('report')}
+          className={`flex flex-col items-center gap-1 px-3 py-1 rounded-lg ${activeTab === 'report' ? 'text-emerald-400' : 'text-slate-400'}`}
+        >
+          <BarChart3 className="w-5 h-5" />
+          <span className="text-[10px] font-medium">Monthly Report</span>
+        </button>
+        <button
+          onClick={() => setActiveTab('staff')}
+          className={`flex flex-col items-center gap-1 px-3 py-1 rounded-lg ${activeTab === 'staff' ? 'text-emerald-400' : 'text-slate-400'}`}
+        >
+          <Users className="w-5 h-5" />
+          <span className="text-[10px] font-medium">Staff</span>
+        </button>
+        <button
+          onClick={() => setActiveTab('settings')}
+          className={`flex flex-col items-center gap-1 px-3 py-1 rounded-lg ${activeTab === 'settings' ? 'text-emerald-400' : 'text-slate-400'}`}
+        >
+          <Settings className="w-5 h-5" />
+          <span className="text-[10px] font-medium">Settings</span>
+        </button>
+      </nav>
+    </div>
+  );
+}
