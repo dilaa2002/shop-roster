@@ -29,11 +29,17 @@ const BRANCHES = ['Dhalugama', 'Kelaniya', 'Jude Place'];
 const ROLES = ['Supervisor', 'Cashier', 'Staff', 'Training'];
 const NORMAL_WORK_HOURS = 8;
 
-const VECTOR_THEMES = [
-  { id: 'emerald_mesh', label: 'Emerald Vector', accent: '#10b981' },
-  { id: 'cyber_grid', label: 'Cyber Grid', accent: '#38bdf8' },
-  { id: 'gold_wave', label: 'Gold Wave', accent: '#f59e0b' },
-  { id: 'violet_orb', label: 'Violet Glow', accent: '#a78bfa' }
+const VECTOR_POSTERS = [
+  { id: 'obsidian_emerald', label: '01. Obsidian Emerald', accent: '#10b981', bgStart: '#020406', bgMid: '#04120d', bgEnd: '#010203' },
+  { id: 'carbon_grid', label: '02. Carbon Grid', accent: '#38bdf8', bgStart: '#020305', bgMid: '#050e1a', bgEnd: '#010203' },
+  { id: 'noir_gold', label: '03. Noir Gold', accent: '#f59e0b', bgStart: '#040302', bgMid: '#120c04', bgEnd: '#020201' },
+  { id: 'royal_violet', label: '04. Royal Violet', accent: '#a78bfa', bgStart: '#030206', bgMid: '#0e071c', bgEnd: '#020104' },
+  { id: 'crimson_pulse', label: '05. Crimson Pulse', accent: '#fb7185', bgStart: '#050203', bgMid: '#17060b', bgEnd: '#020102' },
+  { id: 'cyan_circuit', label: '06. Cyan Circuit', accent: '#22d3ee', bgStart: '#020405', bgMid: '#04151a', bgEnd: '#010203' },
+  { id: 'midnight_wave', label: '07. Midnight Wave', accent: '#60a5fa', bgStart: '#020306', bgMid: '#060c1f', bgEnd: '#010204' },
+  { id: 'shadow_rose', label: '08. Shadow Rose', accent: '#f472b6', bgStart: '#050204', bgMid: '#170712', bgEnd: '#020102' },
+  { id: 'steel_hex', label: '09. Steel Hex', accent: '#94a3b8', bgStart: '#030405', bgMid: '#0c1015', bgEnd: '#010202' },
+  { id: 'dark_aurora', label: '10. Dark Aurora', accent: '#4ade80', bgStart: '#020403', bgMid: '#06160e', bgEnd: '#010202' }
 ];
 
 const parseTime24To12 = (time24 = '') => {
@@ -167,9 +173,12 @@ export default function App() {
   const [branchFilter, setBranchFilter] = useState('All');
   const [statusMsg, setStatusMsg] = useState('');
 
-  const [posterVectorTheme, setPosterVectorTheme] = useState(() => {
-    return localStorage.getItem('shop_poster_vector') || 'emerald_mesh';
+  const [selectedPosterId, setSelectedPosterId] = useState(() => {
+    return localStorage.getItem('shop_selected_poster') || VECTOR_POSTERS[0].id;
   });
+  const [showPosterPicker, setShowPosterPicker] = useState(false);
+  const [posterActionMode, setPosterActionMode] = useState('whatsapp');
+  const [isExportingPoster, setIsExportingPoster] = useState(false);
 
   const [shopName, setShopName] = useState(() => {
     return localStorage.getItem('shop_name') || 'Shop Roster Manager';
@@ -218,8 +227,8 @@ export default function App() {
   }, [shopName]);
 
   useEffect(() => {
-    localStorage.setItem('shop_poster_vector', posterVectorTheme);
-  }, [posterVectorTheme]);
+    localStorage.setItem('shop_selected_poster', selectedPosterId);
+  }, [selectedPosterId]);
 
   useEffect(() => {
     localStorage.setItem('shop_bg_overlay', bgOverlay);
@@ -387,7 +396,6 @@ export default function App() {
       try {
         localStorage.setItem('shop_bg_image', compressedDataUrl);
         setBgImage(compressedDataUrl);
-        setPosterVectorTheme('custom_photo');
         showToast('Background Photo එක Update වුණා!');
       } catch (err) {
         alert('Photo එක විශාල වැඩියි. කරුණාකර වෙනත් Photo එකක් තෝරන්න.');
@@ -398,9 +406,6 @@ export default function App() {
   const removeBgImage = () => {
     localStorage.removeItem('shop_bg_image');
     setBgImage('');
-    if (posterVectorTheme === 'custom_photo') {
-      setPosterVectorTheme('emerald_mesh');
-    }
   };
 
   const calcDiffHours = (start, end) => {
@@ -701,136 +706,71 @@ export default function App() {
     });
   };
 
-  const drawCoverImage = (ctx, img, targetW, targetH) => {
-    if (!img || !img.width || !img.height) return;
-    const imgRatio = img.width / img.height;
-    const canvasRatio = targetW / targetH;
-    let drawW = targetW;
-    let drawH = targetH;
-    let offsetX = 0;
-    let offsetY = 0;
-
-    if (imgRatio > canvasRatio) {
-      drawW = targetH * imgRatio;
-      offsetX = (targetW - drawW) / 2;
-    } else {
-      drawH = targetW / imgRatio;
-      offsetY = (targetH - drawH) / 2;
-    }
-
-    ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
-  };
-
-  const drawVectorBackground = (ctx, width, height, themeId) => {
-    ctx.fillStyle = '#030712';
-    ctx.fillRect(0, 0, width, height);
-
-    const baseGrad = ctx.createLinearGradient(0, 0, width, height);
-    if (themeId === 'cyber_grid') {
-      baseGrad.addColorStop(0, '#040914');
-      baseGrad.addColorStop(0.55, '#071324');
-      baseGrad.addColorStop(1, '#030712');
-    } else if (themeId === 'gold_wave') {
-      baseGrad.addColorStop(0, '#090704');
-      baseGrad.addColorStop(0.55, '#171107');
-      baseGrad.addColorStop(1, '#040302');
-    } else if (themeId === 'violet_orb') {
-      baseGrad.addColorStop(0, '#070410');
-      baseGrad.addColorStop(0.55, '#140b26');
-      baseGrad.addColorStop(1, '#04020a');
-    } else {
-      baseGrad.addColorStop(0, '#030712');
-      baseGrad.addColorStop(0.55, '#071914');
-      baseGrad.addColorStop(1, '#02060c');
-    }
-    ctx.fillStyle = baseGrad;
+  const drawDarkVectorPosterBg = (ctx, width, height, poster) => {
+    const grad = ctx.createLinearGradient(0, 0, width, height);
+    grad.addColorStop(0, poster.bgStart);
+    grad.addColorStop(0.55, poster.bgMid);
+    grad.addColorStop(1, poster.bgEnd);
+    ctx.fillStyle = grad;
     ctx.fillRect(0, 0, width, height);
 
     ctx.save();
-    if (themeId === 'cyber_grid') {
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.11)';
-      ctx.lineWidth = 1.5;
-      const step = 48;
-      for (let x = 0; x <= width; x += step) {
+    const glow = ctx.createRadialGradient(width * 0.82, height * 0.16, 15, width * 0.82, height * 0.16, 360);
+    glow.addColorStop(0, `${poster.accent}38`);
+    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.strokeStyle = `${poster.accent}24`;
+    ctx.lineWidth = 2;
+
+    if (poster.id === 'carbon_grid') {
+      for (let x = 0; x <= width; x += 48) {
         ctx.beginPath();
         ctx.moveTo(x, 0);
         ctx.lineTo(x, height);
         ctx.stroke();
       }
-      for (let y = 0; y <= height; y += step) {
+      for (let y = 0; y <= height; y += 48) {
         ctx.beginPath();
         ctx.moveTo(0, y);
         ctx.lineTo(width, y);
         ctx.stroke();
       }
-
-      const glow = ctx.createRadialGradient(width * 0.82, height * 0.18, 20, width * 0.82, height * 0.18, 340);
-      glow.addColorStop(0, 'rgba(56, 189, 248, 0.24)');
-      glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, width, height);
-    } else if (themeId === 'gold_wave') {
-      const orb = ctx.createRadialGradient(width * 0.85, height * 0.2, 20, width * 0.85, height * 0.2, 360);
-      orb.addColorStop(0, 'rgba(245, 158, 11, 0.22)');
-      orb.addColorStop(1, 'rgba(245, 158, 11, 0)');
-      ctx.fillStyle = orb;
-      ctx.fillRect(0, 0, width, height);
-
-      ctx.strokeStyle = 'rgba(245, 158, 11, 0.18)';
-      ctx.lineWidth = 2.5;
+    } else if (poster.id === 'noir_gold' || poster.id === 'midnight_wave') {
       for (let i = 0; i < 6; i++) {
         ctx.beginPath();
-        const baseY = 260 + i * 175;
+        const baseY = 250 + i * 175;
         ctx.moveTo(-40, baseY);
         ctx.bezierCurveTo(width * 0.35, baseY - 120, width * 0.65, baseY + 120, width + 40, baseY - 30);
         ctx.stroke();
       }
-    } else if (themeId === 'violet_orb') {
-      const orb1 = ctx.createRadialGradient(width * 0.2, height * 0.22, 10, width * 0.2, height * 0.22, 330);
-      orb1.addColorStop(0, 'rgba(167, 139, 250, 0.25)');
-      orb1.addColorStop(1, 'rgba(167, 139, 250, 0)');
-      ctx.fillStyle = orb1;
-      ctx.fillRect(0, 0, width, height);
-
-      const orb2 = ctx.createRadialGradient(width * 0.85, height * 0.8, 10, width * 0.85, height * 0.8, 360);
-      orb2.addColorStop(0, 'rgba(52, 211, 153, 0.16)');
-      orb2.addColorStop(1, 'rgba(52, 211, 153, 0)');
-      ctx.fillStyle = orb2;
-      ctx.fillRect(0, 0, width, height);
-
-      ctx.strokeStyle = 'rgba(167, 139, 250, 0.14)';
-      ctx.lineWidth = 2;
-      [220, 320, 420].forEach((r) => {
+    } else if (poster.id === 'royal_violet' || poster.id === 'shadow_rose') {
+      [200, 310, 420].forEach((r) => {
         ctx.beginPath();
-        ctx.arc(width * 0.85, height * 0.8, r, 0, Math.PI * 2);
+        ctx.arc(width * 0.85, height * 0.82, r, 0, Math.PI * 2);
         ctx.stroke();
       });
+    } else if (poster.id === 'steel_hex') {
+      for (let y = 160; y < height; y += 140) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width * 0.45, y + 65);
+        ctx.lineTo(width, y - 20);
+        ctx.stroke();
+      }
     } else {
-      // emerald_mesh default vector
-      const glow = ctx.createRadialGradient(width * 0.8, height * 0.16, 20, width * 0.8, height * 0.16, 360);
-      glow.addColorStop(0, 'rgba(16, 185, 129, 0.24)');
-      glow.addColorStop(1, 'rgba(16, 185, 129, 0)');
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, width, height);
-
-      ctx.strokeStyle = 'rgba(52, 211, 153, 0.13)';
-      ctx.lineWidth = 2;
       for (let i = -2; i < 12; i++) {
         ctx.beginPath();
         ctx.moveTo(-60, i * 130);
         ctx.lineTo(width + 60, i * 130 + 260);
         ctx.stroke();
       }
-
-      ctx.fillStyle = 'rgba(16, 185, 129, 0.08)';
-      ctx.beginPath();
-      ctx.arc(width - 40, height - 120, 220, 0, Math.PI * 2);
-      ctx.fill();
     }
     ctx.restore();
   };
 
-  const drawCircularAvatar = (ctx, img, fallbackLetter, cx, cy, radius) => {
+  const drawCircularAvatar = (ctx, img, fallbackLetter, cx, cy, radius, accent = '#10b981') => {
     ctx.save();
     ctx.beginPath();
     ctx.arc(cx, cy, radius, 0, Math.PI * 2);
@@ -840,9 +780,9 @@ export default function App() {
     if (img) {
       ctx.drawImage(img, cx - radius, cy - radius, radius * 2, radius * 2);
     } else {
-      ctx.fillStyle = 'rgba(16, 185, 129, 0.28)';
+      ctx.fillStyle = `${accent}33`;
       ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
-      ctx.fillStyle = '#a7f3d0';
+      ctx.fillStyle = '#f8fafc';
       ctx.font = `bold ${Math.round(radius * 1.08)}px sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -850,18 +790,16 @@ export default function App() {
     }
     ctx.restore();
 
-    ctx.strokeStyle = 'rgba(52, 211, 153, 0.85)';
+    ctx.strokeStyle = accent;
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.arc(cx, cy, radius, 0, Math.PI * 2);
     ctx.stroke();
   };
 
-  const createDailyRosterCanvas = async () => {
-    const [logoImg, posterBgImg] = await Promise.all([
-      loadCanvasImage(shopLogo),
-      loadCanvasImage(bgImage)
-    ]);
+  const createDailyRosterCanvas = async (posterId = selectedPosterId) => {
+    const poster = VECTOR_POSTERS.find(p => p.id === posterId) || VECTOR_POSTERS[0];
+    const logoImg = await loadCanvasImage(shopLogo);
     const groups = getDailyRosterEntries();
 
     const avatarMap = {};
@@ -894,21 +832,9 @@ export default function App() {
     canvas.height = height;
     const ctx = canvas.getContext('2d');
 
-    if (posterVectorTheme === 'custom_photo' && posterBgImg) {
-      ctx.fillStyle = '#020617';
-      ctx.fillRect(0, 0, width, height);
-      drawCoverImage(ctx, posterBgImg, width, height);
-      const overlayAlpha = Math.min(0.92, Math.max(0.55, (bgOverlay || 75) / 100));
-      ctx.fillStyle = `rgba(2, 6, 23, ${overlayAlpha})`;
-      ctx.fillRect(0, 0, width, height);
-    } else {
-      drawVectorBackground(ctx, width, height, posterVectorTheme);
-    }
+    drawDarkVectorPosterBg(ctx, width, height, poster);
 
-    const activeThemeMeta = VECTOR_THEMES.find(t => t.id === posterVectorTheme);
-    const topAccent = activeThemeMeta ? activeThemeMeta.accent : '#10b981';
-
-    ctx.fillStyle = topAccent;
+    ctx.fillStyle = poster.accent;
     ctx.fillRect(0, 0, width, 12);
 
     let textStartX = 36;
@@ -922,7 +848,7 @@ export default function App() {
       textStartX = 136;
     }
 
-    ctx.fillStyle = topAccent;
+    ctx.fillStyle = poster.accent;
     ctx.font = 'bold 38px sans-serif';
     ctx.fillText(shopName.toUpperCase(), textStartX, 68);
 
@@ -949,9 +875,9 @@ export default function App() {
       ctx.fillText('No staff shifts recorded for this selection.', 36, y + 32);
     } else {
       groups.forEach(group => {
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+        ctx.fillStyle = 'rgba(10, 14, 22, 0.85)';
         ctx.fillRect(36, y - 28, width - 72, 46);
-        ctx.fillStyle = '#e2e8f0';
+        ctx.fillStyle = '#f8fafc';
         ctx.font = 'bold 25px sans-serif';
         ctx.fillText(`BRANCH: ${group.branch.toUpperCase()}`, 50, y + 3);
         y += 34;
@@ -959,15 +885,15 @@ export default function App() {
         group.rows.forEach(row => {
           const boxH = getRowBoxHeight(row);
 
-          ctx.fillStyle = 'rgba(9, 13, 22, 0.88)';
+          ctx.fillStyle = 'rgba(4, 6, 10, 0.9)';
           ctx.fillRect(36, y - 14, width - 72, boxH);
-          ctx.strokeStyle = 'rgba(71, 85, 105, 0.9)';
+          ctx.strokeStyle = 'rgba(71, 85, 105, 0.85)';
           ctx.lineWidth = 2;
           ctx.strokeRect(36, y - 14, width - 72, boxH);
 
           const letter = (row.name || '?').trim().charAt(0).toUpperCase();
           const avatarCenterY = y - 14 + boxH / 2;
-          drawCircularAvatar(ctx, row.photo ? avatarMap[row.photo] : null, letter, 82, avatarCenterY, 30);
+          drawCircularAvatar(ctx, row.photo ? avatarMap[row.photo] : null, letter, 82, avatarCenterY, 30, poster.accent);
 
           ctx.fillStyle = '#ffffff';
           ctx.font = 'bold 31px sans-serif';
@@ -979,7 +905,7 @@ export default function App() {
             ctx.fillText(line, 124, y + 54 + lineIdx * 36);
           });
 
-          ctx.fillStyle = row.isOff ? '#fda4af' : '#34d399';
+          ctx.fillStyle = row.isOff ? '#fda4af' : poster.accent;
           ctx.font = 'bold 23px sans-serif';
           ctx.textAlign = 'right';
           ctx.fillText(row.badgeText, width - 52, avatarCenterY + 8);
@@ -1006,47 +932,62 @@ export default function App() {
     return canvas;
   };
 
-  const saveDailyRosterPhoto = async () => {
-    const canvas = await createDailyRosterCanvas();
-    const link = document.createElement('a');
-    link.download = `Roster-${selectedDate}-${branchFilter}.png`;
-    link.href = canvas.toDataURL('image/png');
-    link.click();
-    showToast('Roster Photo එක Download වුණා! (Hours නැතුව)');
+  const openPosterPicker = (mode = 'whatsapp') => {
+    setPosterActionMode(mode);
+    setShowPosterPicker(true);
   };
 
-  const shareDailyRosterPhotoWhatsApp = async () => {
-    const canvas = await createDailyRosterCanvas();
-    canvas.toBlob(async (blob) => {
-      if (!blob) return;
-      const fileName = `Roster-${selectedDate}-${branchFilter}.png`;
-      const file = new File([blob], fileName, { type: 'image/png' });
+  const executeSelectedPosterAction = async (posterId = selectedPosterId, mode = posterActionMode) => {
+    if (isExportingPoster) return;
+    setIsExportingPoster(true);
+    try {
+      const canvas = await createDailyRosterCanvas(posterId);
+      const fileName = `Roster-${selectedDate}-${branchFilter}-${posterId}.png`;
 
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({
-            files: [file],
-            title: `${shopName} - Daily Roster (${selectedDate})`,
-            text: `📅 ${shopName} - Daily Shift Roster (${selectedDate})`
-          });
-          showToast('WhatsApp / Share menu එක open වුණා!');
-          return;
-        } catch (err) {
-          // fallback below
-        }
+      if (mode === 'download') {
+        const link = document.createElement('a');
+        link.download = fileName;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        setShowPosterPicker(false);
+        showToast('Roster Photo එක Download වුණා! (Hours නැතුව)');
+        return;
       }
 
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.download = fileName;
-      link.href = url;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      canvas.toBlob(async (blob) => {
+        if (!blob) return;
+        const file = new File([blob], fileName, { type: 'image/png' });
 
-      const text = `📅 *${shopName.toUpperCase()} - DAILY ROSTER*\n📆 Date: *${selectedDate}*\n📍 Branch: *${branchFilter}*\n_Photo downloaded. Attach it in WhatsApp._`;
-      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
-      showToast('Photo එක Save වුණා! WhatsApp එකෙන් Attach කරන්න.');
-    }, 'image/png');
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              files: [file],
+              title: `${shopName} - Daily Roster (${selectedDate})`,
+              text: `📅 ${shopName} - Daily Shift Roster (${selectedDate})`
+            });
+            setShowPosterPicker(false);
+            showToast('WhatsApp / Share menu එක open වුණා!');
+            return;
+          } catch (err) {
+            // fallback below
+          }
+        }
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.download = fileName;
+        link.href = url;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        const text = `📅 *${shopName.toUpperCase()} - DAILY ROSTER*\n📆 Date: *${selectedDate}*\n📍 Branch: *${branchFilter}*\n_Photo downloaded. Attach it in WhatsApp._`;
+        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+        setShowPosterPicker(false);
+        showToast('Photo එක Save වුණා! WhatsApp එකෙන් Attach කරන්න.');
+      }, 'image/png');
+    } finally {
+      setIsExportingPoster(false);
+    }
   };
 
   const getMonthlyReport = () => {
@@ -1088,7 +1029,7 @@ export default function App() {
       shopLogo,
       bgImage,
       bgOverlay,
-      posterVectorTheme,
+      selectedPosterId,
       staffList,
       rosterData
     };
@@ -1138,9 +1079,9 @@ export default function App() {
           setBgOverlay(parsed.bgOverlay);
           localStorage.setItem('shop_bg_overlay', String(parsed.bgOverlay));
         }
-        if (typeof parsed.posterVectorTheme === 'string') {
-          setPosterVectorTheme(parsed.posterVectorTheme);
-          localStorage.setItem('shop_poster_vector', parsed.posterVectorTheme);
+        if (typeof parsed.selectedPosterId === 'string') {
+          setSelectedPosterId(parsed.selectedPosterId);
+          localStorage.setItem('shop_selected_poster', parsed.selectedPosterId);
         }
 
         setStaffList(parsed.staffList);
@@ -1249,6 +1190,112 @@ export default function App() {
         </div>
       )}
 
+      {showPosterPicker && (
+        <div className="fixed inset-0 z-40 bg-black/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+          <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-emerald-400" />
+                <h3 className="text-sm font-bold text-white">
+                  Black Vector Posters 10න් එකක් තෝරන්න
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPosterPicker(false)}
+                className="text-slate-400 hover:text-white p-1 rounded-lg"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="px-4 pt-3 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setPosterActionMode('whatsapp')}
+                className={`flex-1 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 border ${
+                  posterActionMode === 'whatsapp'
+                    ? 'bg-[#25D366] text-slate-950 border-[#25D366]'
+                    : 'bg-slate-800 text-slate-300 border-slate-700'
+                }`}
+              >
+                <Share2 className="w-3.5 h-3.5" />
+                WhatsApp Send
+              </button>
+              <button
+                type="button"
+                onClick={() => setPosterActionMode('download')}
+                className={`flex-1 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 border ${
+                  posterActionMode === 'download'
+                    ? 'bg-emerald-600 text-white border-emerald-500'
+                    : 'bg-slate-800 text-slate-300 border-slate-700'
+                }`}
+              >
+                <Download className="w-3.5 h-3.5" />
+                Download PNG
+              </button>
+            </div>
+
+            <div className="p-4 overflow-y-auto grid grid-cols-2 gap-2.5">
+              {VECTOR_POSTERS.map((poster) => {
+                const isSelected = selectedPosterId === poster.id;
+                return (
+                  <button
+                    key={poster.id}
+                    type="button"
+                    onClick={() => setSelectedPosterId(poster.id)}
+                    style={{
+                      background: `linear-gradient(155deg, ${poster.bgStart} 0%, ${poster.bgMid} 55%, ${poster.bgEnd} 100%)`,
+                      borderColor: isSelected ? poster.accent : 'rgba(71, 85, 105, 0.5)'
+                    }}
+                    className={`p-3 rounded-xl border-2 text-left transition-all flex flex-col justify-between min-h-[96px] ${
+                      isSelected ? 'ring-2 ring-white/30 scale-[1.01]' : 'opacity-90 hover:opacity-100'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span
+                        className="w-3 h-3 rounded-full shrink-0"
+                        style={{ backgroundColor: poster.accent }}
+                      />
+                      {isSelected && (
+                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/15 text-white">
+                          SELECTED
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-2">
+                      <div className="text-xs font-bold text-white leading-snug">{poster.label}</div>
+                      <div className="text-[10px] text-slate-300 mt-0.5">9:16 Dark Vector</div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="p-4 border-t border-slate-800 bg-slate-950/70">
+              <button
+                type="button"
+                disabled={isExportingPoster}
+                onClick={() => executeSelectedPosterAction(selectedPosterId, posterActionMode)}
+                className="w-full bg-[#25D366] hover:bg-[#20bd5a] disabled:opacity-60 text-slate-950 font-extrabold py-3 px-4 rounded-xl text-xs flex items-center justify-center gap-2 shadow-lg"
+              >
+                {posterActionMode === 'download' ? (
+                  <>
+                    <Download className="w-4 h-4" />
+                    {isExportingPoster ? 'Generating Poster...' : 'Selected Poster Download කරන්න'}
+                  </>
+                ) : (
+                  <>
+                    <Share2 className="w-4 h-4" />
+                    {isExportingPoster ? 'Preparing Poster...' : 'Selected Poster WhatsApp එකට Send කරන්න'}
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <main className="p-4 max-w-lg mx-auto relative z-10">
         {activeTab === 'roster' && (
           <div className="space-y-4">
@@ -1291,56 +1338,22 @@ export default function App() {
                 ))}
               </div>
 
-              <div className="space-y-1.5">
-                <span className="text-[11px] text-slate-300 font-semibold flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-                  Poster Vector Style:
-                </span>
-                <div className="flex gap-1.5 overflow-x-auto pb-1">
-                  {VECTOR_THEMES.map(theme => (
-                    <button
-                      key={theme.id}
-                      type="button"
-                      onClick={() => setPosterVectorTheme(theme.id)}
-                      className={`text-[11px] px-2.5 py-1.5 rounded-lg font-semibold whitespace-nowrap border transition-all ${
-                        posterVectorTheme === theme.id
-                          ? 'bg-slate-800 text-white border-emerald-400 shadow'
-                          : 'bg-slate-950/70 text-slate-400 border-slate-800 hover:text-slate-200'
-                      }`}
-                    >
-                      {theme.label}
-                    </button>
-                  ))}
-                  {bgImage && (
-                    <button
-                      type="button"
-                      onClick={() => setPosterVectorTheme('custom_photo')}
-                      className={`text-[11px] px-2.5 py-1.5 rounded-lg font-semibold whitespace-nowrap border transition-all ${
-                        posterVectorTheme === 'custom_photo'
-                          ? 'bg-slate-800 text-white border-emerald-400 shadow'
-                          : 'bg-slate-950/70 text-slate-400 border-slate-800 hover:text-slate-200'
-                      }`}
-                    >
-                      My Photo
-                    </button>
-                  )}
-                </div>
-              </div>
-
               <div className="grid grid-cols-2 gap-2">
                 <button
-                  onClick={saveDailyRosterPhoto}
+                  type="button"
+                  onClick={() => openPosterPicker('download')}
                   className="bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 font-bold py-2.5 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all"
                 >
                   <Download className="w-4 h-4" />
-                  Save Photo
+                  10 Posters (Save)
                 </button>
                 <button
-                  onClick={shareDailyRosterPhotoWhatsApp}
+                  type="button"
+                  onClick={() => openPosterPicker('whatsapp')}
                   className="bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 font-bold py-2.5 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 shadow-lg transition-all"
                 >
                   <Share2 className="w-4 h-4" />
-                  WhatsApp Photo
+                  10 Posters (WA)
                 </button>
               </div>
 
@@ -1597,413 +1610,4 @@ export default function App() {
 
                 <div className="flex-1">
                   <p className="text-xs font-medium text-slate-200">Round Staff Photo</p>
-                  <p className="text-[11px] text-slate-400">නම ළඟින් රවුමට පෙන්වීමට Photo එකක් තෝරන්න.</p>
-                  {newStaffPhoto && (
-                    <button
-                      type="button"
-                      onClick={() => setNewStaffPhoto('')}
-                      className="text-[11px] text-rose-400 mt-0.5 underline"
-                    >
-                      Photo ඉවත් කරන්න
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <input
-                type="text"
-                placeholder="නම (උදා: කසුන්)"
-                value={newStaffName}
-                onChange={(e) => setNewStaffName(e.target.value)}
-                className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
-                required
-              />
-
-              <div>
-                <label className="text-xs text-slate-400 block mb-1">තනතුර (Role) තෝරන්න:</label>
-                <select
-                  value={newStaffRole}
-                  onChange={(e) => setNewStaffRole(e.target.value)}
-                  className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
-                >
-                  {ROLES.map(r => (
-                    <option key={r} value={r}>{r}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="text-xs text-slate-400 block mb-1">ප්‍රධාන Branch එක තෝරන්න:</label>
-                <select
-                  value={newStaffBranch}
-                  onChange={(e) => setNewStaffBranch(e.target.value)}
-                  className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
-                >
-                  {BRANCHES.map(b => (
-                    <option key={b} value={b}>{b}</option>
-                  ))}
-                </select>
-              </div>
-
-              <button
-                type="submit"
-                className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2 rounded-lg text-sm flex items-center justify-center gap-1.5"
-              >
-                <Plus className="w-4 h-4" /> Add Staff
-              </button>
-            </form>
-
-            <div className="space-y-2.5">
-              {sortStaffByPriority(staffList).map(staff => {
-                const isEditing = editingStaffId === staff.id;
-
-                if (isEditing) {
-                  return (
-                    <div key={staff.id} className="bg-slate-900/95 backdrop-blur-md p-4 rounded-xl border border-emerald-500/50 space-y-3 shadow-lg">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-emerald-400 uppercase">Edit Staff Details</span>
-                        <button
-                          type="button"
-                          onClick={() => setEditingStaffId(null)}
-                          className="text-slate-400 hover:text-white text-xs flex items-center gap-1"
-                        >
-                          <X className="w-4 h-4" /> Cancel
-                        </button>
-                      </div>
-
-                      <div className="flex items-center gap-3">
-                        <label className="relative cursor-pointer shrink-0" title="Photo වෙනස් කරන්න">
-                          {editPhoto ? (
-                            <img
-                              src={editPhoto}
-                              alt={editName}
-                              className="w-14 h-14 rounded-full object-cover border-2 border-emerald-500"
-                            />
-                          ) : (
-                            <div className="w-14 h-14 rounded-full bg-slate-800 border-2 border-dashed border-emerald-500/50 flex flex-col items-center justify-center text-emerald-400">
-                              <Camera className="w-5 h-5" />
-                              <span className="text-[8px] font-bold mt-0.5">PHOTO</span>
-                            </div>
-                          )}
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={handleEditStaffPhoto}
-                            className="hidden"
-                          />
-                        </label>
-                        <div className="flex-1 space-y-1">
-                          <p className="text-xs text-slate-300">Photo වෙනස් කිරීමට රවුම ඔබන්න</p>
-                          {editPhoto && (
-                            <button
-                              type="button"
-                              onClick={() => setEditPhoto('')}
-                              className="text-[11px] text-rose-400 underline"
-                            >
-                              Photo ඉවත් කරන්න
-                            </button>
-                          )}
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="text-[11px] text-slate-400 block mb-1">නම:</label>
-                        <input
-                          type="text"
-                          value={editName}
-                          onChange={(e) => setEditName(e.target.value)}
-                          className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
-                        />
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <label className="text-[11px] text-slate-400 block mb-1">තනතුර:</label>
-                          <select
-                            value={editRole}
-                            onChange={(e) => setEditRole(e.target.value)}
-                            className="w-full bg-slate-800 text-white text-xs px-2.5 py-2 rounded-lg border border-slate-700"
-                          >
-                            {ROLES.map(r => (
-                              <option key={r} value={r}>{r}</option>
-                            ))}
-                          </select>
-                        </div>
-                        <div>
-                          <label className="text-[11px] text-slate-400 block mb-1">Branch:</label>
-                          <select
-                            value={editBranch}
-                            onChange={(e) => setEditBranch(e.target.value)}
-                            className="w-full bg-slate-800 text-white text-xs px-2.5 py-2 rounded-lg border border-slate-700"
-                          >
-                            {BRANCHES.map(b => (
-                              <option key={b} value={b}>{b}</option>
-                            ))}
-                          </select>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => saveEditStaff(staff.id)}
-                        className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 rounded-lg text-xs flex items-center justify-center gap-1.5"
-                      >
-                        <Check className="w-4 h-4" /> Save Changes
-                      </button>
-                    </div>
-                  );
-                }
-
-                return (
-                  <div key={staff.id} className="bg-slate-900/85 backdrop-blur-md p-3.5 rounded-xl border border-slate-800/80 flex justify-between items-center gap-2">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <StaffAvatar staff={staff} size="md" />
-                      <div className="min-w-0">
-                        <h4 className="font-semibold text-sm text-white truncate">{staff.name}</h4>
-                        <p className="text-xs text-slate-400 truncate">
-                          <span className="text-emerald-300 font-medium">{staff.role}</span> • <span className="text-emerald-400">{staff.defaultBranch}</span>
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => startEditStaff(staff)}
-                        className="text-emerald-400 hover:bg-emerald-500/10 p-2 rounded-lg"
-                        title="Edit Details"
-                      >
-                        <Pencil className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteStaff(staff.id)}
-                        className="text-rose-400 hover:bg-rose-500/10 p-2 rounded-lg"
-                        title="Delete Staff"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'settings' && (
-          <div className="space-y-4">
-            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <Download className="w-4 h-4 text-emerald-400" />
-                Backup & Restore Data
-              </h2>
-              <p className="text-xs text-slate-400">
-                සියලුම Staff, Roster, Logo සහ Background දත්ත Backup file එකක් ලෙස save කර වෙනත් device එකකට restore කරන්න.
-              </p>
-
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={handleExportBackup}
-                  className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5"
-                >
-                  <Download className="w-4 h-4" />
-                  Export Backup
-                </button>
-
-                <label className="bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-bold py-2.5 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 cursor-pointer">
-                  <Upload className="w-4 h-4" />
-                  Import Backup
-                  <input
-                    type="file"
-                    accept="application/json,.json"
-                    onChange={handleImportBackup}
-                    className="hidden"
-                  />
-                </label>
-              </div>
-            </div>
-
-            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <Store className="w-4 h-4 text-emerald-400" />
-                Shop Logo & Name (උඩ Logo Bar එක)
-              </h2>
-
-              <div>
-                <label className="text-xs text-slate-400 block mb-1">Shop එකේ නම:</label>
-                <input
-                  type="text"
-                  value={shopName}
-                  onChange={(e) => setShopName(e.target.value)}
-                  placeholder="Shop Name"
-                  className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
-                />
-              </div>
-
-              <div className="flex items-center gap-3 pt-1">
-                {shopLogo ? (
-                  <img
-                    src={shopLogo}
-                    alt="Preview"
-                    className="w-14 h-14 rounded-xl object-cover border border-emerald-500/50 shrink-0"
-                  />
-                ) : (
-                  <div className="w-14 h-14 rounded-xl bg-slate-800 border border-dashed border-slate-600 flex items-center justify-center text-slate-500 shrink-0">
-                    <Store className="w-6 h-6" />
-                  </div>
-                )}
-
-                <div className="flex-1 flex gap-2">
-                  <label className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 px-3 rounded-lg text-xs text-center cursor-pointer flex items-center justify-center gap-1.5">
-                    <ImageIcon className="w-4 h-4" />
-                    {shopLogo ? 'Logo වෙනස් කරන්න' : 'Logo Photo දාන්න'}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleLogoUpload}
-                      className="hidden"
-                    />
-                  </label>
-
-                  {shopLogo && (
-                    <button
-                      onClick={removeShopLogo}
-                      className="bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 border border-rose-500/30 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-emerald-400" />
-                Saved Poster Vector Backgrounds
-              </h2>
-              <p className="text-xs text-slate-400">
-                ඕනෑම වෙලාවක share කරන roster poster එකට ලස්සන dark vector background එකක් තෝරන්න.
-              </p>
-
-              <div className="grid grid-cols-2 gap-2">
-                {VECTOR_THEMES.map(theme => (
-                  <button
-                    key={theme.id}
-                    type="button"
-                    onClick={() => setPosterVectorTheme(theme.id)}
-                    className={`py-2.5 px-3 rounded-lg text-xs font-bold border text-left transition-all ${
-                      posterVectorTheme === theme.id
-                        ? 'bg-slate-800 text-white border-emerald-400 shadow'
-                        : 'bg-slate-950/70 text-slate-300 border-slate-800 hover:bg-slate-800/70'
-                    }`}
-                  >
-                    {theme.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="pt-2 border-t border-slate-800/80 space-y-2">
-                <p className="text-xs text-slate-400">
-                  හෝ Gallery එකෙන් custom photo එකක් upload කරන්න:
-                </p>
-                <div className="flex gap-2">
-                  <label className="flex-1 bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 font-semibold py-2.5 px-3 rounded-lg text-xs text-center cursor-pointer flex items-center justify-center gap-1.5">
-                    <ImageIcon className="w-4 h-4" />
-                    {bgImage ? 'Background වෙනස් කරන්න' : 'Background Photo තෝරන්න'}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleBgUpload}
-                      className="hidden"
-                    />
-                  </label>
-
-                  {bgImage && (
-                    <button
-                      onClick={removeBgImage}
-                      className="bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 border border-rose-500/30 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1"
-                    >
-                      <X className="w-4 h-4" /> Remove
-                    </button>
-                  )}
-                </div>
-
-                {bgImage && (
-                  <div className="pt-2 space-y-1.5">
-                    <div className="flex justify-between text-xs text-slate-300">
-                      <span>Background අඳුරු ගතිය (Darkness):</span>
-                      <span className="font-bold text-emerald-400">{bgOverlay}%</span>
-                    </div>
-                    <input
-                      type="range"
-                      min="55"
-                      max="92"
-                      value={bgOverlay}
-                      onChange={(e) => setBgOverlay(Number(e.target.value))}
-                      className="w-full accent-emerald-500"
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="bg-gradient-to-br from-slate-900/90 to-slate-800/90 backdrop-blur-md p-5 rounded-xl border border-emerald-500/30 text-center space-y-2 shadow-lg">
-              <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-emerald-500/10 text-emerald-400 mb-1">
-                <Code2 className="w-5 h-5" />
-              </div>
-              <p className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Developed By</p>
-              <h3 className="text-base font-bold text-white tracking-wide">RUMESH DILSHAN EKANAYAKE</h3>
-              <div className="pt-1">
-                <a
-                  href="tel:0701418815"
-                  className="inline-flex items-center gap-2 bg-slate-950/80 hover:bg-slate-950 text-emerald-400 font-semibold text-sm px-4 py-2 rounded-full border border-slate-700"
-                >
-                  <Phone className="w-4 h-4" />
-                  0701418815
-                </a>
-              </div>
-            </div>
-          </div>
-        )}
-
-        <footer className="mt-8 pt-4 border-t border-slate-800/80 text-center text-[11px] text-slate-400 space-y-0.5">
-          <p>Developed by <span className="text-slate-200 font-semibold">RUMESH DILSHAN EKANAYAKE</span></p>
-          <p>Contact: <a href="tel:0701418815" className="text-emerald-400 font-medium">0701418815</a></p>
-        </footer>
-      </main>
-
-      <nav className="fixed bottom-0 left-0 right-0 bg-slate-900/90 backdrop-blur-md border-t border-slate-800/80 flex justify-around py-2 z-20">
-        <button
-          onClick={() => setActiveTab('roster')}
-          className={`flex flex-col items-center gap-1 px-3 py-1 rounded-lg ${activeTab === 'roster' ? 'text-emerald-400' : 'text-slate-400'}`}
-        >
-          <Clock className="w-5 h-5" />
-          <span className="text-[10px] font-medium">Daily Roster</span>
-        </button>
-        <button
-          onClick={() => setActiveTab('report')}
-          className={`flex flex-col items-center gap-1 px-3 py-1 rounded-lg ${activeTab === 'report' ? 'text-emerald-400' : 'text-slate-400'}`}
-        >
-          <BarChart3 className="w-5 h-5" />
-          <span className="text-[10px] font-medium">Monthly Report</span>
-        </button>
-        <button
-          onClick={() => setActiveTab('staff')}
-          className={`flex flex-col items-center gap-1 px-3 py-1 rounded-lg ${activeTab === 'staff' ? 'text-emerald-400' : 'text-slate-400'}`}
-        >
-          <Users className="w-5 h-5" />
-          <span className="text-[10px] font-medium">Staff</span>
-        </button>
-        <button
-          onClick={() => setActiveTab('settings')}
-          className={`flex flex-col items-center gap-1 px-3 py-1 rounded-lg ${activeTab === 'settings' ? 'text-emerald-400' : 'text-slate-400'}`}
-        >
-          <Settings className="w-5 h-5" />
-          <span className="text-[10px] font-medium">Settings</span>
-        </button>
-      </nav>
-    </div>
-  );
-}
+                  <p className="text-[11px] text-slate-400">නම ළඟින් රවු
