@@ -21,12 +21,20 @@ import {
   Check,
   Copy,
   MessageSquare,
-  Upload
+  Upload,
+  Sparkles
 } from 'lucide-react';
 
 const BRANCHES = ['Dhalugama', 'Kelaniya', 'Jude Place'];
 const ROLES = ['Supervisor', 'Cashier', 'Staff', 'Training'];
 const NORMAL_WORK_HOURS = 8;
+
+const VECTOR_THEMES = [
+  { id: 'emerald_mesh', label: 'Emerald Vector', accent: '#10b981' },
+  { id: 'cyber_grid', label: 'Cyber Grid', accent: '#38bdf8' },
+  { id: 'gold_wave', label: 'Gold Wave', accent: '#f59e0b' },
+  { id: 'violet_orb', label: 'Violet Glow', accent: '#a78bfa' }
+];
 
 const parseTime24To12 = (time24 = '') => {
   if (!time24 || !time24.includes(':')) {
@@ -159,6 +167,10 @@ export default function App() {
   const [branchFilter, setBranchFilter] = useState('All');
   const [statusMsg, setStatusMsg] = useState('');
 
+  const [posterVectorTheme, setPosterVectorTheme] = useState(() => {
+    return localStorage.getItem('shop_poster_vector') || 'emerald_mesh';
+  });
+
   const [shopName, setShopName] = useState(() => {
     return localStorage.getItem('shop_name') || 'Shop Roster Manager';
   });
@@ -204,6 +216,10 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('shop_name', shopName);
   }, [shopName]);
+
+  useEffect(() => {
+    localStorage.setItem('shop_poster_vector', posterVectorTheme);
+  }, [posterVectorTheme]);
 
   useEffect(() => {
     localStorage.setItem('shop_bg_overlay', bgOverlay);
@@ -371,6 +387,7 @@ export default function App() {
       try {
         localStorage.setItem('shop_bg_image', compressedDataUrl);
         setBgImage(compressedDataUrl);
+        setPosterVectorTheme('custom_photo');
         showToast('Background Photo එක Update වුණා!');
       } catch (err) {
         alert('Photo එක විශාල වැඩියි. කරුණාකර වෙනත් Photo එකක් තෝරන්න.');
@@ -381,6 +398,9 @@ export default function App() {
   const removeBgImage = () => {
     localStorage.removeItem('shop_bg_image');
     setBgImage('');
+    if (posterVectorTheme === 'custom_photo') {
+      setPosterVectorTheme('emerald_mesh');
+    }
   };
 
   const calcDiffHours = (start, end) => {
@@ -681,6 +701,135 @@ export default function App() {
     });
   };
 
+  const drawCoverImage = (ctx, img, targetW, targetH) => {
+    if (!img || !img.width || !img.height) return;
+    const imgRatio = img.width / img.height;
+    const canvasRatio = targetW / targetH;
+    let drawW = targetW;
+    let drawH = targetH;
+    let offsetX = 0;
+    let offsetY = 0;
+
+    if (imgRatio > canvasRatio) {
+      drawW = targetH * imgRatio;
+      offsetX = (targetW - drawW) / 2;
+    } else {
+      drawH = targetW / imgRatio;
+      offsetY = (targetH - drawH) / 2;
+    }
+
+    ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+  };
+
+  const drawVectorBackground = (ctx, width, height, themeId) => {
+    ctx.fillStyle = '#030712';
+    ctx.fillRect(0, 0, width, height);
+
+    const baseGrad = ctx.createLinearGradient(0, 0, width, height);
+    if (themeId === 'cyber_grid') {
+      baseGrad.addColorStop(0, '#040914');
+      baseGrad.addColorStop(0.55, '#071324');
+      baseGrad.addColorStop(1, '#030712');
+    } else if (themeId === 'gold_wave') {
+      baseGrad.addColorStop(0, '#090704');
+      baseGrad.addColorStop(0.55, '#171107');
+      baseGrad.addColorStop(1, '#040302');
+    } else if (themeId === 'violet_orb') {
+      baseGrad.addColorStop(0, '#070410');
+      baseGrad.addColorStop(0.55, '#140b26');
+      baseGrad.addColorStop(1, '#04020a');
+    } else {
+      baseGrad.addColorStop(0, '#030712');
+      baseGrad.addColorStop(0.55, '#071914');
+      baseGrad.addColorStop(1, '#02060c');
+    }
+    ctx.fillStyle = baseGrad;
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.save();
+    if (themeId === 'cyber_grid') {
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.11)';
+      ctx.lineWidth = 1.5;
+      const step = 48;
+      for (let x = 0; x <= width; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+      }
+      for (let y = 0; y <= height; y += step) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+      }
+
+      const glow = ctx.createRadialGradient(width * 0.82, height * 0.18, 20, width * 0.82, height * 0.18, 340);
+      glow.addColorStop(0, 'rgba(56, 189, 248, 0.24)');
+      glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, width, height);
+    } else if (themeId === 'gold_wave') {
+      const orb = ctx.createRadialGradient(width * 0.85, height * 0.2, 20, width * 0.85, height * 0.2, 360);
+      orb.addColorStop(0, 'rgba(245, 158, 11, 0.22)');
+      orb.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      ctx.fillStyle = orb;
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.18)';
+      ctx.lineWidth = 2.5;
+      for (let i = 0; i < 6; i++) {
+        ctx.beginPath();
+        const baseY = 260 + i * 175;
+        ctx.moveTo(-40, baseY);
+        ctx.bezierCurveTo(width * 0.35, baseY - 120, width * 0.65, baseY + 120, width + 40, baseY - 30);
+        ctx.stroke();
+      }
+    } else if (themeId === 'violet_orb') {
+      const orb1 = ctx.createRadialGradient(width * 0.2, height * 0.22, 10, width * 0.2, height * 0.22, 330);
+      orb1.addColorStop(0, 'rgba(167, 139, 250, 0.25)');
+      orb1.addColorStop(1, 'rgba(167, 139, 250, 0)');
+      ctx.fillStyle = orb1;
+      ctx.fillRect(0, 0, width, height);
+
+      const orb2 = ctx.createRadialGradient(width * 0.85, height * 0.8, 10, width * 0.85, height * 0.8, 360);
+      orb2.addColorStop(0, 'rgba(52, 211, 153, 0.16)');
+      orb2.addColorStop(1, 'rgba(52, 211, 153, 0)');
+      ctx.fillStyle = orb2;
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.strokeStyle = 'rgba(167, 139, 250, 0.14)';
+      ctx.lineWidth = 2;
+      [220, 320, 420].forEach((r) => {
+        ctx.beginPath();
+        ctx.arc(width * 0.85, height * 0.8, r, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+    } else {
+      // emerald_mesh default vector
+      const glow = ctx.createRadialGradient(width * 0.8, height * 0.16, 20, width * 0.8, height * 0.16, 360);
+      glow.addColorStop(0, 'rgba(16, 185, 129, 0.24)');
+      glow.addColorStop(1, 'rgba(16, 185, 129, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.13)';
+      ctx.lineWidth = 2;
+      for (let i = -2; i < 12; i++) {
+        ctx.beginPath();
+        ctx.moveTo(-60, i * 130);
+        ctx.lineTo(width + 60, i * 130 + 260);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.08)';
+      ctx.beginPath();
+      ctx.arc(width - 40, height - 120, 220, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  };
+
   const drawCircularAvatar = (ctx, img, fallbackLetter, cx, cy, radius) => {
     ctx.save();
     ctx.beginPath();
@@ -709,7 +858,10 @@ export default function App() {
   };
 
   const createDailyRosterCanvas = async () => {
-    const logoImg = await loadCanvasImage(shopLogo);
+    const [logoImg, posterBgImg] = await Promise.all([
+      loadCanvasImage(shopLogo),
+      loadCanvasImage(bgImage)
+    ]);
     const groups = getDailyRosterEntries();
 
     const avatarMap = {};
@@ -742,14 +894,21 @@ export default function App() {
     canvas.height = height;
     const ctx = canvas.getContext('2d');
 
-    const grad = ctx.createLinearGradient(0, 0, width, height);
-    grad.addColorStop(0, '#020617');
-    grad.addColorStop(0.5, '#0f172a');
-    grad.addColorStop(1, '#022c22');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, width, height);
+    if (posterVectorTheme === 'custom_photo' && posterBgImg) {
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(0, 0, width, height);
+      drawCoverImage(ctx, posterBgImg, width, height);
+      const overlayAlpha = Math.min(0.92, Math.max(0.55, (bgOverlay || 75) / 100));
+      ctx.fillStyle = `rgba(2, 6, 23, ${overlayAlpha})`;
+      ctx.fillRect(0, 0, width, height);
+    } else {
+      drawVectorBackground(ctx, width, height, posterVectorTheme);
+    }
 
-    ctx.fillStyle = '#10b981';
+    const activeThemeMeta = VECTOR_THEMES.find(t => t.id === posterVectorTheme);
+    const topAccent = activeThemeMeta ? activeThemeMeta.accent : '#10b981';
+
+    ctx.fillStyle = topAccent;
     ctx.fillRect(0, 0, width, 12);
 
     let textStartX = 36;
@@ -763,7 +922,7 @@ export default function App() {
       textStartX = 136;
     }
 
-    ctx.fillStyle = '#34d399';
+    ctx.fillStyle = topAccent;
     ctx.font = 'bold 38px sans-serif';
     ctx.fillText(shopName.toUpperCase(), textStartX, 68);
 
@@ -790,9 +949,9 @@ export default function App() {
       ctx.fillText('No staff shifts recorded for this selection.', 36, y + 32);
     } else {
       groups.forEach(group => {
-        ctx.fillStyle = 'rgba(16, 185, 129, 0.2)';
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
         ctx.fillRect(36, y - 28, width - 72, 46);
-        ctx.fillStyle = '#a7f3d0';
+        ctx.fillStyle = '#e2e8f0';
         ctx.font = 'bold 25px sans-serif';
         ctx.fillText(`BRANCH: ${group.branch.toUpperCase()}`, 50, y + 3);
         y += 34;
@@ -800,7 +959,7 @@ export default function App() {
         group.rows.forEach(row => {
           const boxH = getRowBoxHeight(row);
 
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+          ctx.fillStyle = 'rgba(9, 13, 22, 0.88)';
           ctx.fillRect(36, y - 14, width - 72, boxH);
           ctx.strokeStyle = 'rgba(71, 85, 105, 0.9)';
           ctx.lineWidth = 2;
@@ -929,6 +1088,7 @@ export default function App() {
       shopLogo,
       bgImage,
       bgOverlay,
+      posterVectorTheme,
       staffList,
       rosterData
     };
@@ -977,6 +1137,10 @@ export default function App() {
         if (typeof parsed.bgOverlay === 'number') {
           setBgOverlay(parsed.bgOverlay);
           localStorage.setItem('shop_bg_overlay', String(parsed.bgOverlay));
+        }
+        if (typeof parsed.posterVectorTheme === 'string') {
+          setPosterVectorTheme(parsed.posterVectorTheme);
+          localStorage.setItem('shop_poster_vector', parsed.posterVectorTheme);
         }
 
         setStaffList(parsed.staffList);
@@ -1125,6 +1289,42 @@ export default function App() {
                     {b}
                   </button>
                 ))}
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="text-[11px] text-slate-300 font-semibold flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+                  Poster Vector Style:
+                </span>
+                <div className="flex gap-1.5 overflow-x-auto pb-1">
+                  {VECTOR_THEMES.map(theme => (
+                    <button
+                      key={theme.id}
+                      type="button"
+                      onClick={() => setPosterVectorTheme(theme.id)}
+                      className={`text-[11px] px-2.5 py-1.5 rounded-lg font-semibold whitespace-nowrap border transition-all ${
+                        posterVectorTheme === theme.id
+                          ? 'bg-slate-800 text-white border-emerald-400 shadow'
+                          : 'bg-slate-950/70 text-slate-400 border-slate-800 hover:text-slate-200'
+                      }`}
+                    >
+                      {theme.label}
+                    </button>
+                  ))}
+                  {bgImage && (
+                    <button
+                      type="button"
+                      onClick={() => setPosterVectorTheme('custom_photo')}
+                      className={`text-[11px] px-2.5 py-1.5 rounded-lg font-semibold whitespace-nowrap border transition-all ${
+                        posterVectorTheme === 'custom_photo'
+                          ? 'bg-slate-800 text-white border-emerald-400 shadow'
+                          : 'bg-slate-950/70 text-slate-400 border-slate-800 hover:text-slate-200'
+                      }`}
+                    >
+                      My Photo
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-2">
@@ -1680,51 +1880,73 @@ export default function App() {
 
             <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
               <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <ImageIcon className="w-4 h-4 text-emerald-400" />
-                Background Photo (Wallpaper)
+                <Sparkles className="w-4 h-4 text-emerald-400" />
+                Saved Poster Vector Backgrounds
               </h2>
               <p className="text-xs text-slate-400">
-                ඔයාගේ Gallery එකෙන් කැමති Photo එකක් App එකේ Background එකට දාන්න පුළුවන්.
+                ඕනෑම වෙලාවක share කරන roster poster එකට ලස්සන dark vector background එකක් තෝරන්න.
               </p>
 
-              <div className="flex gap-2">
-                <label className="flex-1 bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 font-semibold py-2.5 px-3 rounded-lg text-xs text-center cursor-pointer flex items-center justify-center gap-1.5">
-                  <ImageIcon className="w-4 h-4" />
-                  {bgImage ? 'Background වෙනස් කරන්න' : 'Background Photo තෝරන්න'}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleBgUpload}
-                    className="hidden"
-                  />
-                </label>
-
-                {bgImage && (
+              <div className="grid grid-cols-2 gap-2">
+                {VECTOR_THEMES.map(theme => (
                   <button
-                    onClick={removeBgImage}
-                    className="bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 border border-rose-500/30 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1"
+                    key={theme.id}
+                    type="button"
+                    onClick={() => setPosterVectorTheme(theme.id)}
+                    className={`py-2.5 px-3 rounded-lg text-xs font-bold border text-left transition-all ${
+                      posterVectorTheme === theme.id
+                        ? 'bg-slate-800 text-white border-emerald-400 shadow'
+                        : 'bg-slate-950/70 text-slate-300 border-slate-800 hover:bg-slate-800/70'
+                    }`}
                   >
-                    <X className="w-4 h-4" /> Remove
+                    {theme.label}
                   </button>
-                )}
+                ))}
               </div>
 
-              {bgImage && (
-                <div className="pt-2 space-y-1.5">
-                  <div className="flex justify-between text-xs text-slate-300">
-                    <span>Background අඳුරු ගතිය (Darkness):</span>
-                    <span className="font-bold text-emerald-400">{bgOverlay}%</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="20"
-                    max="95"
-                    value={bgOverlay}
-                    onChange={(e) => setBgOverlay(Number(e.target.value))}
-                    className="w-full accent-emerald-500"
-                  />
+              <div className="pt-2 border-t border-slate-800/80 space-y-2">
+                <p className="text-xs text-slate-400">
+                  හෝ Gallery එකෙන් custom photo එකක් upload කරන්න:
+                </p>
+                <div className="flex gap-2">
+                  <label className="flex-1 bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 font-semibold py-2.5 px-3 rounded-lg text-xs text-center cursor-pointer flex items-center justify-center gap-1.5">
+                    <ImageIcon className="w-4 h-4" />
+                    {bgImage ? 'Background වෙනස් කරන්න' : 'Background Photo තෝරන්න'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleBgUpload}
+                      className="hidden"
+                    />
+                  </label>
+
+                  {bgImage && (
+                    <button
+                      onClick={removeBgImage}
+                      className="bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 border border-rose-500/30 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1"
+                    >
+                      <X className="w-4 h-4" /> Remove
+                    </button>
+                  )}
                 </div>
-              )}
+
+                {bgImage && (
+                  <div className="pt-2 space-y-1.5">
+                    <div className="flex justify-between text-xs text-slate-300">
+                      <span>Background අඳුරු ගතිය (Darkness):</span>
+                      <span className="font-bold text-emerald-400">{bgOverlay}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="55"
+                      max="92"
+                      value={bgOverlay}
+                      onChange={(e) => setBgOverlay(Number(e.target.value))}
+                      className="w-full accent-emerald-500"
+                    />
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="bg-gradient-to-br from-slate-900/90 to-slate-800/90 backdrop-blur-md p-5 rounded-xl border border-emerald-500/30 text-center space-y-2 shadow-lg">
