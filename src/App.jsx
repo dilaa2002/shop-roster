@@ -546,7 +546,7 @@ export default function App() {
               name: staff.name,
               role: roleLabel,
               photo: staff.photo || '',
-              timeText: 'OFF DAY',
+              timeLines: ['OFF DAY'],
               badgeText: 'OFF',
               isOff: true
             });
@@ -563,7 +563,7 @@ export default function App() {
               name: staff.name,
               role: `${roleLabel} (Session 1)`,
               photo: staff.photo || '',
-              timeText: `${formatTime12h(shift.s1In)} - ${formatTime12h(shift.s1Out)}`,
+              timeLines: [`S1: ${formatTime12h(shift.s1In)} - ${formatTime12h(shift.s1Out)}`],
               badgeText: 'SHIFT',
               isOff: false
             });
@@ -573,7 +573,7 @@ export default function App() {
               name: staff.name,
               role: `${roleLabel} (Session 2)`,
               photo: staff.photo || '',
-              timeText: `${formatTime12h(shift.s2In)} - ${formatTime12h(shift.s2Out)}`,
+              timeLines: [`S2: ${formatTime12h(shift.s2In)} - ${formatTime12h(shift.s2Out)}`],
               badgeText: 'SHIFT',
               isOff: false
             });
@@ -581,20 +581,20 @@ export default function App() {
           return;
         }
 
-        const parts = [];
+        const sessionLines = [];
         if (hasS1 && s1Branch === branch) {
-          parts.push(`${formatTime12h(shift.s1In)} - ${formatTime12h(shift.s1Out)}`);
+          sessionLines.push(`S1: ${formatTime12h(shift.s1In)} - ${formatTime12h(shift.s1Out)}`);
         }
         if (hasS2 && s2Branch === branch) {
-          parts.push(`${formatTime12h(shift.s2In)} - ${formatTime12h(shift.s2Out)}`);
+          sessionLines.push(`S2: ${formatTime12h(shift.s2In)} - ${formatTime12h(shift.s2Out)}`);
         }
 
-        if (parts.length > 0) {
+        if (sessionLines.length > 0) {
           rows.push({
             name: staff.name,
             role: roleLabel,
             photo: staff.photo || '',
-            timeText: parts.join(' | '),
+            timeLines: sessionLines,
             badgeText: 'SHIFT',
             isOff: false
           });
@@ -603,7 +603,7 @@ export default function App() {
             name: staff.name,
             role: roleLabel,
             photo: staff.photo || '',
-            timeText: 'Not Assigned',
+            timeLines: ['Not Assigned'],
             badgeText: '-',
             isOff: false
           });
@@ -635,7 +635,10 @@ export default function App() {
         if (row.isOff) {
           msg += `• *${row.name}* (${row.role}) — 🔴 *OFF DAY*\n`;
         } else {
-          msg += `• *${row.name}* (${row.role})\n   🕒 ${row.timeText}\n`;
+          msg += `• *${row.name}* (${row.role})\n`;
+          row.timeLines.forEach(line => {
+            msg += `   🕒 ${line}\n`;
+          });
         }
       });
       msg += `\n`;
@@ -718,11 +721,18 @@ export default function App() {
       }
     }
 
-    let totalRows = groups.reduce((acc, g) => acc + g.rows.length + 1, 0);
-    if (totalRows === 0) totalRows = 2;
+    const getRowBoxHeight = (row) => {
+      const extraLines = Math.max(0, row.timeLines.length - 1);
+      return 80 + extraLines * 24;
+    };
+
+    const contentHeight = groups.reduce((acc, g) => {
+      const rowsSum = g.rows.reduce((rAcc, r) => rAcc + getRowBoxHeight(r) + 14, 0);
+      return acc + 58 + rowsSum + 14;
+    }, 0);
 
     const width = 900;
-    const height = Math.max(700, 290 + totalRows * 96);
+    const height = Math.max(700, 230 + Math.max(140, contentHeight) + 95);
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
@@ -784,30 +794,35 @@ export default function App() {
         y += 30;
 
         group.rows.forEach(row => {
+          const boxH = getRowBoxHeight(row);
+
           ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-          ctx.fillRect(50, y - 14, width - 100, 76);
+          ctx.fillRect(50, y - 14, width - 100, boxH);
           ctx.strokeStyle = 'rgba(51, 65, 85, 0.8)';
           ctx.lineWidth = 1.5;
-          ctx.strokeRect(50, y - 14, width - 100, 76);
+          ctx.strokeRect(50, y - 14, width - 100, boxH);
 
           const letter = (row.name || '?').trim().charAt(0).toUpperCase();
-          drawCircularAvatar(ctx, row.photo ? avatarMap[row.photo] : null, letter, 92, y + 24, 25);
+          const avatarCenterY = y - 14 + boxH / 2;
+          drawCircularAvatar(ctx, row.photo ? avatarMap[row.photo] : null, letter, 92, avatarCenterY, 25);
 
           ctx.fillStyle = '#ffffff';
           ctx.font = 'bold 23px sans-serif';
           ctx.fillText(`${row.name}  •  ${row.role}`, 130, y + 14);
 
-          ctx.fillStyle = row.isOff ? '#fb7185' : '#cbd5e1';
-          ctx.font = '19px sans-serif';
-          ctx.fillText(row.timeText, 130, y + 45);
+          row.timeLines.forEach((line, lineIdx) => {
+            ctx.fillStyle = row.isOff ? '#fb7185' : '#cbd5e1';
+            ctx.font = '19px sans-serif';
+            ctx.fillText(line, 130, y + 43 + lineIdx * 24);
+          });
 
           ctx.fillStyle = row.isOff ? '#fb7185' : '#34d399';
           ctx.font = 'bold 20px sans-serif';
           ctx.textAlign = 'right';
-          ctx.fillText(row.badgeText, width - 70, y + 30);
+          ctx.fillText(row.badgeText, width - 70, avatarCenterY + 6);
           ctx.textAlign = 'left';
 
-          y += 90;
+          y += boxH + 14;
         });
 
         y += 14;
