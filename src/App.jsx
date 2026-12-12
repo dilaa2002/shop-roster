@@ -166,7 +166,6 @@ function Time12Picker({ label, value24, onChange24 }) {
     </div>
   );
 }
-
 export default function App() {
   const [activeTab, setActiveTab] = useState('roster');
   const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split('T')[0]);
@@ -1168,4 +1167,956 @@ export default function App() {
   const zoomedPosterObj = zoomedPosterId
     ? VECTOR_POSTERS.find(p => p.id === zoomedPosterId)
     : null;
-// === PART 1 END ===
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100 pb-28 font-sans relative">
+      {bgImage && (
+        <div
+          className="fixed inset-0 z-0 bg-cover bg-center bg-no-repeat pointer-events-none"
+          style={{ backgroundImage: `url(${bgImage})` }}
+        >
+          <div
+            className="absolute inset-0 bg-slate-950 transition-opacity"
+            style={{ opacity: bgOverlay / 100 }}
+          />
+        </div>
+      )}
+
+      <header className="bg-slate-900/90 backdrop-blur-md border-b border-slate-800/90 sticky top-0 z-20 px-4 py-2.5 flex items-center justify-between shadow-md">
+        <div className="flex items-center gap-3">
+          <label className="relative cursor-pointer group shrink-0" title="Logo එක වෙනස් කරන්න">
+            {shopLogo ? (
+              <img
+                src={shopLogo}
+                alt="Shop Logo"
+                className="w-11 h-11 rounded-xl object-cover border-2 border-emerald-500/60 shadow-md"
+              />
+            ) : (
+              <div className="w-11 h-11 rounded-xl bg-slate-800 border-2 border-dashed border-emerald-500/50 flex flex-col items-center justify-center text-emerald-400 hover:bg-slate-700 transition-all">
+                <Store className="w-5 h-5" />
+                <span className="text-[8px] font-bold mt-0.5">+ LOGO</span>
+              </div>
+            )}
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleLogoUpload}
+              className="hidden"
+            />
+          </label>
+
+          <div>
+            <h1 className="text-base font-bold text-emerald-400 leading-tight">{shopName}</h1>
+            <p className="text-[11px] text-slate-400">Dhalugama • Kelaniya • Jude Place</p>
+          </div>
+        </div>
+
+        <span className="text-[10px] bg-emerald-500/10 text-emerald-400 px-2.5 py-1 rounded-full border border-emerald-500/20 font-semibold shrink-0">
+          5:30 AM - 9:00 PM
+        </span>
+      </header>
+
+      {statusMsg && (
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-30 bg-emerald-500 text-slate-950 text-xs font-bold px-4 py-2 rounded-full shadow-xl">
+          {statusMsg}
+        </div>
+      )}
+
+      {showPosterPicker && (
+        <div className="fixed inset-0 z-40 bg-black/90 backdrop-blur-sm flex items-end sm:items-center justify-center p-2.5">
+          <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-emerald-400" />
+                <h3 className="text-sm font-bold text-white">
+                  Roster Applied Dark Posters 10 (බලලා Select කරන්න)
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowPosterPicker(false);
+                  setZoomedPosterId(null);
+                }}
+                className="text-slate-400 hover:text-white p-1 rounded-lg"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="px-4 pt-3 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setPosterActionMode('whatsapp')}
+                className={`flex-1 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 border ${
+                  posterActionMode === 'whatsapp'
+                    ? 'bg-[#25D366] text-slate-950 border-[#25D366]'
+                    : 'bg-slate-800 text-slate-300 border-slate-700'
+                }`}
+              >
+                <Share2 className="w-3.5 h-3.5" />
+                WhatsApp Send
+              </button>
+              <button
+                type="button"
+                onClick={() => setPosterActionMode('download')}
+                className={`flex-1 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 border ${
+                  posterActionMode === 'download'
+                    ? 'bg-emerald-600 text-white border-emerald-500'
+                    : 'bg-slate-800 text-slate-300 border-slate-700'
+                }`}
+              >
+                <Download className="w-3.5 h-3.5" />
+                Download PNG
+              </button>
+            </div>
+
+            {isRenderingThumbs ? (
+              <div className="p-10 text-center text-xs text-slate-300 flex-1 flex flex-col items-center justify-center gap-2">
+                <Sparkles className="w-6 h-6 text-emerald-400 animate-spin" />
+                <span>Daily Roster එක Dark Posters 10ට Apply කරමින් පවතී...</span>
+              </div>
+            ) : zoomedPosterObj ? (
+              <div className="p-4 overflow-y-auto flex-1 space-y-3">
+                <div className="flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={() => setZoomedPosterId(null)}
+                    className="text-xs font-bold text-emerald-400 hover:underline"
+                  >
+                    ← Posters 10 ට ආපසු යන්න
+                  </button>
+                  <span className="text-xs font-bold text-white">{zoomedPosterObj.label}</span>
+                </div>
+                <div className="rounded-xl overflow-hidden border-2 border-emerald-400 bg-black">
+                  {previewThumbnails[zoomedPosterObj.id] && (
+                    <img
+                      src={previewThumbnails[zoomedPosterObj.id]}
+                      alt={zoomedPosterObj.label}
+                      className="w-full h-auto block"
+                    />
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="p-3 overflow-y-auto grid grid-cols-2 gap-3 flex-1">
+                {VECTOR_POSTERS.map((poster) => {
+                  const isSelected = selectedPosterId === poster.id;
+                  const thumbSrc = previewThumbnails[poster.id];
+
+                  return (
+                    <div
+                      key={poster.id}
+                      onClick={() => setSelectedPosterId(poster.id)}
+                      className={`rounded-xl border-2 overflow-hidden cursor-pointer transition-all bg-slate-950 flex flex-col ${
+                        isSelected
+                          ? 'border-emerald-400 ring-2 ring-emerald-400/30 scale-[1.01]'
+                          : 'border-slate-700/70 opacity-90 hover:opacity-100'
+                      }`}
+                    >
+                      <div className="relative bg-black aspect-[9/16] w-full overflow-hidden">
+                        {thumbSrc ? (
+                          <img
+                            src={thumbSrc}
+                            alt={poster.label}
+                            className="w-full h-full object-cover object-top"
+                          />
+                        ) : (
+                          <div
+                            style={{
+                              background: `linear-gradient(155deg, ${poster.bgStart} 0%, ${poster.bgMid} 55%, ${poster.bgEnd} 100%)`
+                            }}
+                            className="w-full h-full flex items-center justify-center text-[11px] text-slate-300"
+                          >
+                            {poster.label}
+                          </div>
+                        )}
+
+                        {isSelected && (
+                          <span className="absolute top-2 left-2 text-[10px] font-extrabold px-2 py-0.5 rounded bg-emerald-500 text-slate-950 shadow">
+                            SELECTED
+                          </span>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedPosterId(poster.id);
+                            setZoomedPosterId(poster.id);
+                          }}
+                          className="absolute bottom-2 right-2 bg-slate-900/90 hover:bg-slate-800 text-white text-[10px] font-bold px-2 py-1 rounded-lg border border-slate-600 flex items-center gap-1 shadow"
+                        >
+                          <Eye className="w-3 h-3 text-emerald-400" />
+                          View
+                        </button>
+                      </div>
+
+                      <div className="px-2.5 py-2 bg-slate-900 flex items-center justify-between gap-1">
+                        <span className="text-[11px] font-bold text-white truncate">{poster.label}</span>
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: poster.accent }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="p-3.5 border-t border-slate-800 bg-slate-950/80 space-y-2">
+              <div className="text-[11px] text-slate-300 flex items-center justify-between px-1">
+                <span>තෝරාගත් Poster:</span>
+                <span className="font-bold text-emerald-400">
+                  {VECTOR_POSTERS.find(p => p.id === selectedPosterId)?.label}
+                </span>
+              </div>
+              <button
+                type="button"
+                disabled={isExportingPoster || isRenderingThumbs}
+                onClick={() => executeSelectedPosterAction(selectedPosterId, posterActionMode)}
+                className="w-full bg-[#25D366] hover:bg-[#20bd5a] disabled:opacity-60 text-slate-950 font-extrabold py-3 px-4 rounded-xl text-xs flex items-center justify-center gap-2 shadow-lg"
+              >
+                {posterActionMode === 'download' ? (
+                  <>
+                    <Download className="w-4 h-4" />
+                    {isExportingPoster ? 'Downloading...' : 'Selected Poster Download කරන්න'}
+                  </>
+                ) : (
+                  <>
+                    <Share2 className="w-4 h-4" />
+                    {isExportingPoster ? 'Sending...' : 'Selected Poster WhatsApp එකට Send කරන්න'}
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <main className="p-4 max-w-lg mx-auto relative z-10">
+        {activeTab === 'roster' && (
+          <div className="space-y-4">
+            <div className="bg-slate-900/85 backdrop-blur-md p-3.5 rounded-xl border border-slate-800/80 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-sm font-medium text-slate-300 flex items-center gap-2 shrink-0">
+                  <Calendar className="w-4 h-4 text-emerald-400" />
+                  දිනය:
+                </label>
+                <input
+                  type="date"
+                  value={selectedDate}
+                  onChange={(e) => setSelectedDate(e.target.value)}
+                  className="bg-slate-800 text-white text-sm px-3 py-1.5 rounded-lg border border-slate-700 focus:outline-none focus:border-emerald-500"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={copyPreviousDayRoster}
+                className="w-full bg-slate-800/90 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-semibold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                ඊයේ Roster එක ({getPreviousDateStr(selectedDate)}) Copy කරන්න
+              </button>
+
+              <div className="flex gap-1.5 overflow-x-auto pb-1">
+                {['All', ...BRANCHES].map(b => (
+                  <button
+                    key={b}
+                    onClick={() => setBranchFilter(b)}
+                    className={`text-xs px-3 py-1.5 rounded-lg font-medium whitespace-nowrap transition-all ${
+                      branchFilter === b
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-slate-800/90 text-slate-400 hover:bg-slate-700'
+                    }`}
+                  >
+                    {b}
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => openPosterPicker('download')}
+                  className="bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 font-bold py-2.5 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all"
+                >
+                  <Download className="w-4 h-4" />
+                  10 Posters (Save)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openPosterPicker('whatsapp')}
+                  className="bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 font-bold py-2.5 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 shadow-lg transition-all"
+                >
+                  <Share2 className="w-4 h-4" />
+                  10 Posters (WA)
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={copyRosterWhatsAppText}
+                  className="bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all"
+                >
+                  <Copy className="w-3.5 h-3.5 text-emerald-400" />
+                  Copy WA Text
+                </button>
+                <button
+                  type="button"
+                  onClick={shareRosterWhatsAppText}
+                  className="bg-emerald-950/80 hover:bg-emerald-900/80 text-emerald-300 border border-emerald-500/30 font-semibold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all"
+                >
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  Send WA Text
+                </button>
+              </div>
+            </div>
+
+            {filteredStaff.length === 0 ? (
+              <div className="text-center py-10 text-slate-400 text-sm bg-slate-900/70 backdrop-blur-md rounded-xl p-4">
+                මෙම Branch එකට සේවකයන් නොමැත. "Staff" ටැබ් එකෙන් සේවකයන් ඇතුළත් කරන්න.
+              </div>
+            ) : (
+              filteredStaff.map(staff => {
+                const shift = getShift(staff);
+                const stats = getDailyStats(shift);
+                const isSplitBranch = !shift.isOff && shift.s1Branch !== shift.s2Branch && (shift.s2In || shift.s2Out);
+
+                return (
+                  <div key={staff.id} className={`bg-slate-900/85 backdrop-blur-md rounded-xl border p-4 transition-all ${shift.isOff ? 'border-rose-900/50 opacity-80' : 'border-slate-800/80'}`}>
+                    <div className="flex justify-between items-start mb-2.5 gap-2">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <StaffAvatar staff={staff} size="md" />
+                        <div className="min-w-0">
+                          <h3 className="font-bold text-base text-white truncate">{staff.name}</h3>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-xs text-emerald-300 font-medium">{staff.role}</span>
+                            {isSplitBranch && (
+                              <span className="text-[10px] bg-amber-500/15 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/30">
+                                {shift.s1Branch} → {shift.s2Branch}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        {shift.isOff ? (
+                          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-400">OFF DAY</span>
+                        ) : (
+                          <div className="space-y-0.5">
+                            <div className="text-sm font-bold text-emerald-400">මුළු: {formatHours(stats.total)}</div>
+                            {stats.otHours > 0 && (
+                              <div className="text-[10px] font-semibold text-amber-300">OT: {formatHours(stats.otHours)}</div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex gap-1.5 mb-3 overflow-x-auto pb-1">
+                      <button
+                        onClick={() => applyPreset(staff, 'full')}
+                        className="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-md border border-slate-700 whitespace-nowrap"
+                      >
+                        Full (5:30 AM - 9:00 PM)
+                      </button>
+                      <button
+                        onClick={() => applyPreset(staff, 'split3')}
+                        className="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-md border border-slate-700 whitespace-nowrap"
+                      >
+                        3h Break Shift
+                      </button>
+                      <button
+                        onClick={() => applyPreset(staff, 'off')}
+                        className="text-[11px] bg-rose-950/70 hover:bg-rose-900/70 text-rose-300 px-2.5 py-1 rounded-md border border-rose-800/50 whitespace-nowrap"
+                      >
+                        Mark Off
+                      </button>
+                    </div>
+
+                    {!shift.isOff && (
+                      <div className="space-y-2.5">
+                        <div className="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800/80 space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] text-slate-300 font-medium">Session 1 (උදේ වරුව)</span>
+                            <div className="flex items-center gap-1">
+                              <MapPin className="w-3 h-3 text-emerald-400" />
+                              <select
+                                value={shift.s1Branch}
+                                onChange={(e) => updateShift(staff, 's1Branch', e.target.value)}
+                                className="bg-slate-800 text-emerald-300 text-[11px] font-semibold px-2 py-1 rounded border border-slate-700 focus:outline-none"
+                              >
+                                {BRANCHES.map(b => (
+                                  <option key={b} value={b}>{b}</option>
+                                ))}
+                              </select>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 gap-2">
+                            <Time12Picker
+                              label="Shift On (In)"
+                              value24={shift.s1In}
+                              onChange24={(val) => updateShift(staff, 's1In', val)}
+                            />
+                            <Time12Picker
+                              label="Shift Off (Out)"
+                              value24={shift.s1Out}
+                              onChange24={(val) => updateShift(staff, 's1Out', val)}
+                            />
+                          </div>
+                        </div>
+
+                        <div className="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800/80 space-y-2">
+                          <div className="flex justify-between items-center gap-2 flex-wrap">
+                            <span className="text-[11px] text-slate-300 font-medium flex items-center gap-1">
+                              <Coffee className="w-3 h-3 text-amber-400" />
+                              Session 2 (Break පසු)
+                            </span>
+
+                            <div className="flex items-center gap-2">
+                              {stats.breakHours > 0 && (
+                                <span className="text-[10px] text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded">
+                                  Break: {formatHours(stats.breakHours)}
+                                </span>
+                              )}
+                              <div className="flex items-center gap-1">
+                                <MapPin className="w-3 h-3 text-emerald-400" />
+                                <select
+                                  value={shift.s2Branch}
+                                  onChange={(e) => updateShift(staff, 's2Branch', e.target.value)}
+                                  className="bg-slate-800 text-emerald-300 text-[11px] font-semibold px-2 py-1 rounded border border-slate-700 focus:outline-none"
+                                >
+                                  {BRANCHES.map(b => (
+                                    <option key={b} value={b}>{b}</option>
+                                  ))}
+                                </select>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 gap-2">
+                            <Time12Picker
+                              label="Re-Start (In)"
+                              value24={shift.s2In}
+                              onChange24={(val) => updateShift(staff, 's2In', val)}
+                            />
+                            <Time12Picker
+                              label="Final Off (Out)"
+                              value24={shift.s2Out}
+                              onChange24={(val) => updateShift(staff, 's2Out', val)}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        )}
+
+        {activeTab === 'report' && (
+          <div className="space-y-4">
+            <div className="bg-slate-900/85 backdrop-blur-md p-3.5 rounded-xl border border-slate-800/80 space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-sm font-medium text-slate-300">මාසය තෝරන්න:</label>
+                <input
+                  type="month"
+                  value={selectedMonth}
+                  onChange={(e) => setSelectedMonth(e.target.value)}
+                  className="bg-slate-800 text-white text-sm px-3 py-1.5 rounded-lg border border-slate-700"
+                />
+              </div>
+              <p className="text-[11px] text-emerald-300/90">
+                App User View Only • පැය ගණන් සහ මාසික වාර්තාව ඇප් එක තුළ පමණි (OT threshold: {NORMAL_WORK_HOURS}h/day).
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              {getMonthlyReport().map(item => (
+                <div key={item.id} className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80">
+                  <div className="flex justify-between items-center mb-3 pb-2 border-b border-slate-800 gap-2">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <StaffAvatar staff={item} size="md" />
+                      <div className="min-w-0">
+                        <h3 className="font-bold text-white truncate">{item.name}</h3>
+                        <p className="text-xs text-slate-400 truncate">
+                          {item.role} • <span className="text-emerald-400">{item.defaultBranch}</span>
+                        </p>
+                      </div>
+                    </div>
+                    <span className="bg-emerald-500/10 text-emerald-400 text-xs font-bold px-2.5 py-1 rounded-full shrink-0">
+                      දවස් {item.daysWorked}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 text-center">
+                    <div className="bg-slate-950/70 p-2.5 rounded-lg">
+                      <p className="text-[11px] text-slate-400">වැඩ කළ දවස්</p>
+                      <p className="text-sm font-bold text-white mt-0.5">{item.daysWorked} Days</p>
+                    </div>
+                    <div className="bg-slate-950/70 p-2.5 rounded-lg">
+                      <p className="text-[11px] text-slate-400">OFF දවස්</p>
+                      <p className="text-sm font-bold text-rose-400 mt-0.5">{item.offDays} Days</p>
+                    </div>
+                    <div className="bg-slate-950/70 p-2.5 rounded-lg">
+                      <p className="text-[11px] text-slate-400">මාසික මුළු පැය</p>
+                      <p className="text-sm font-bold text-emerald-400 mt-0.5">{formatHours(item.totalHours)}</p>
+                    </div>
+                    <div className="bg-slate-950/70 p-2.5 rounded-lg">
+                      <p className="text-[11px] text-slate-400">අතිරේක පැය (OT)</p>
+                      <p className="text-sm font-bold text-amber-300 mt-0.5">{formatHours(item.totalOtHours)}</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+                {activeTab === 'staff' && (
+          <div className="space-y-4">
+            <form onSubmit={handleAddStaff} className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
+              <h2 className="text-sm font-bold text-white">අලුත් සේවකයෙක් ඇතුළත් කරන්න</h2>
+
+              <div className="flex items-center gap-3 pt-1">
+                <label className="relative cursor-pointer shrink-0" title="සේවකයාගේ Photo එක තෝරන්න">
+                  {newStaffPhoto ? (
+                    <img
+                      src={newStaffPhoto}
+                      alt="New Staff"
+                      className="w-14 h-14 rounded-full object-cover border-2 border-emerald-500 shadow"
+                    />
+                  ) : (
+                    <div className="w-14 h-14 rounded-full bg-slate-800 border-2 border-dashed border-emerald-500/50 flex flex-col items-center justify-center text-emerald-400">
+                      <Camera className="w-5 h-5" />
+                      <span className="text-[8px] font-bold mt-0.5">PHOTO</span>
+                    </div>
+                  )}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleNewStaffPhoto}
+                    className="hidden"
+                  />
+                </label>
+
+                <div className="flex-1">
+                  <p className="text-xs font-medium text-slate-200">Round Staff Photo</p>
+                  <p className="text-[11px] text-slate-400">නම ළඟින් රවුමට පෙන්වීමට Photo එකක් තෝරන්න.</p>
+                  {newStaffPhoto && (
+                    <button
+                      type="button"
+                      onClick={() => setNewStaffPhoto('')}
+                      className="text-[11px] text-rose-400 mt-0.5 underline"
+                    >
+                      Photo ඉවත් කරන්න
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <input
+                type="text"
+                placeholder="නම (උදා: කසුන්)"
+                value={newStaffName}
+                onChange={(e) => setNewStaffName(e.target.value)}
+                className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
+                required
+              />
+
+              <div>
+                <label className="text-xs text-slate-400 block mb-1">තනතුර (Role) තෝරන්න:</label>
+                <select
+                  value={newStaffRole}
+                  onChange={(e) => setNewStaffRole(e.target.value)}
+                  className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
+                >
+                  {ROLES.map(r => (
+                    <option key={r} value={r}>{r}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-xs text-slate-400 block mb-1">ප්‍රධාන Branch එක තෝරන්න:</label>
+                <select
+                  value={newStaffBranch}
+                  onChange={(e) => setNewStaffBranch(e.target.value)}
+                  className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
+                >
+                  {BRANCHES.map(b => (
+                    <option key={b} value={b}>{b}</option>
+                  ))}
+                </select>
+              </div>
+
+              <button
+                type="submit"
+                className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2 rounded-lg text-sm flex items-center justify-center gap-1.5"
+              >
+                <Plus className="w-4 h-4" /> Add Staff
+              </button>
+            </form>
+
+            <div className="space-y-2.5">
+              {sortStaffByPriority(staffList).map(staff => {
+                const isEditing = editingStaffId === staff.id;
+
+                if (isEditing) {
+                  return (
+                    <div key={staff.id} className="bg-slate-900/95 backdrop-blur-md p-4 rounded-xl border border-emerald-500/50 space-y-3 shadow-lg">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-emerald-400 uppercase">Edit Staff Details</span>
+                        <button
+                          type="button"
+                          onClick={() => setEditingStaffId(null)}
+                          className="text-slate-400 hover:text-white text-xs flex items-center gap-1"
+                        >
+                          <X className="w-4 h-4" /> Cancel
+                        </button>
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        <label className="relative cursor-pointer shrink-0" title="Photo වෙනස් කරන්න">
+                          {editPhoto ? (
+                            <img
+                              src={editPhoto}
+                              alt={editName}
+                              className="w-14 h-14 rounded-full object-cover border-2 border-emerald-500"
+                            />
+                          ) : (
+                            <div className="w-14 h-14 rounded-full bg-slate-800 border-2 border-dashed border-emerald-500/50 flex flex-col items-center justify-center text-emerald-400">
+                              <Camera className="w-5 h-5" />
+                              <span className="text-[8px] font-bold mt-0.5">PHOTO</span>
+                            </div>
+                          )}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handleEditStaffPhoto}
+                            className="hidden"
+                          />
+                        </label>
+                        <div className="flex-1 space-y-1">
+                          <p className="text-xs text-slate-300">Photo වෙනස් කිරීමට රවුම ඔබන්න</p>
+                          {editPhoto && (
+                            <button
+                              type="button"
+                              onClick={() => setEditPhoto('')}
+                              className="text-[11px] text-rose-400 underline"
+                            >
+                              Photo ඉවත් කරන්න
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="text-[11px] text-slate-400 block mb-1">නම:</label>
+                        <input
+                          type="text"
+                          value={editName}
+                          onChange={(e) => setEditName(e.target.value)}
+                          className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="text-[11px] text-slate-400 block mb-1">තනතුර:</label>
+                          <select
+                            value={editRole}
+                            onChange={(e) => setEditRole(e.target.value)}
+                            className="w-full bg-slate-800 text-white text-xs px-2.5 py-2 rounded-lg border border-slate-700"
+                          >
+                            {ROLES.map(r => (
+                              <option key={r} value={r}>{r}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="text-[11px] text-slate-400 block mb-1">Branch:</label>
+                          <select
+                            value={editBranch}
+                            onChange={(e) => setEditBranch(e.target.value)}
+                            className="w-full bg-slate-800 text-white text-xs px-2.5 py-2 rounded-lg border border-slate-700"
+                          >
+                            {BRANCHES.map(b => (
+                              <option key={b} value={b}>{b}</option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => saveEditStaff(staff.id)}
+                        className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 rounded-lg text-xs flex items-center justify-center gap-1.5"
+                      >
+                        <Check className="w-4 h-4" /> Save Changes
+                      </button>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div key={staff.id} className="bg-slate-900/85 backdrop-blur-md p-3.5 rounded-xl border border-slate-800/80 flex justify-between items-center gap-2">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <StaffAvatar staff={staff} size="md" />
+                      <div className="min-w-0">
+                        <h4 className="font-semibold text-sm text-white truncate">{staff.name}</h4>
+                        <p className="text-xs text-slate-400 truncate">
+                          <span className="text-emerald-300 font-medium">{staff.role}</span> • <span className="text-emerald-400">{staff.defaultBranch}</span>
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => startEditStaff(staff)}
+                        className="text-emerald-400 hover:bg-emerald-500/10 p-2 rounded-lg"
+                        title="Edit Details"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteStaff(staff.id)}
+                        className="text-rose-400 hover:bg-rose-500/10 p-2 rounded-lg"
+                        title="Delete Staff"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'settings' && (
+          <div className="space-y-4">
+            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
+              <h2 className="text-base font-bold text-white flex items-center gap-2">
+                <Download className="w-4 h-4 text-emerald-400" />
+                Backup & Restore Data
+              </h2>
+              <p className="text-xs text-slate-400">
+                සියලුම Staff, Roster, Logo සහ Background දත්ත Backup file එකක් ලෙස save කර වෙනත් device එකකට restore කරන්න.
+              </p>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={handleExportBackup}
+                  className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5"
+                >
+                  <Download className="w-4 h-4" />
+                  Export Backup
+                </button>
+
+                <label className="bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-bold py-2.5 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+                  <Upload className="w-4 h-4" />
+                  Import Backup
+                  <input
+                    type="file"
+                    accept="application/json,.json"
+                    onChange={handleImportBackup}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
+              <h2 className="text-base font-bold text-white flex items-center gap-2">
+                <Store className="w-4 h-4 text-emerald-400" />
+                Shop Logo & Name (උඩ Logo Bar එක)
+              </h2>
+
+              <div>
+                <label className="text-xs text-slate-400 block mb-1">Shop එකේ නම:</label>
+                <input
+                  type="text"
+                  value={shopName}
+                  onChange={(e) => setShopName(e.target.value)}
+                  placeholder="Shop Name"
+                  className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
+                />
+              </div>
+
+              <div className="flex items-center gap-3 pt-1">
+                {shopLogo ? (
+                  <img
+                    src={shopLogo}
+                    alt="Preview"
+                    className="w-14 h-14 rounded-xl object-cover border border-emerald-500/50 shrink-0"
+                  />
+                ) : (
+                  <div className="w-14 h-14 rounded-xl bg-slate-800 border border-dashed border-slate-600 flex items-center justify-center text-slate-500 shrink-0">
+                    <Store className="w-6 h-6" />
+                  </div>
+                )}
+
+                <div className="flex-1 flex gap-2">
+                  <label className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 px-3 rounded-lg text-xs text-center cursor-pointer flex items-center justify-center gap-1.5">
+                    <ImageIcon className="w-4 h-4" />
+                    {shopLogo ? 'Logo වෙනස් කරන්න' : 'Logo Photo දාන්න'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleLogoUpload}
+                      className="hidden"
+                    />
+                  </label>
+
+                  {shopLogo && (
+                    <button
+                      onClick={removeShopLogo}
+                      className="bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 border border-rose-500/30 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
+              <h2 className="text-base font-bold text-white flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-emerald-400" />
+                Default Black Vector Poster (10 Styles)
+              </h2>
+              <div className="grid grid-cols-2 gap-2">
+                {VECTOR_POSTERS.map(poster => (
+                  <button
+                    key={poster.id}
+                    type="button"
+                    onClick={() => setSelectedPosterId(poster.id)}
+                    className={`py-2 px-2.5 rounded-lg text-xs font-bold border text-left transition-all ${
+                      selectedPosterId === poster.id
+                        ? 'bg-slate-800 text-white border-emerald-400'
+                        : 'bg-slate-950/70 text-slate-300 border-slate-800'
+                    }`}
+                  >
+                    {poster.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
+              <h2 className="text-base font-bold text-white flex items-center gap-2">
+                <ImageIcon className="w-4 h-4 text-emerald-400" />
+                App Background Photo (Wallpaper)
+              </h2>
+              <p className="text-xs text-slate-400">
+                ඔයාගේ Gallery එකෙන් කැමති Photo එකක් App එකේ Background එකට දාන්න පුළුවන්.
+              </p>
+
+              <div className="flex gap-2">
+                <label className="flex-1 bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 font-semibold py-2.5 px-3 rounded-lg text-xs text-center cursor-pointer flex items-center justify-center gap-1.5">
+                  <ImageIcon className="w-4 h-4" />
+                  {bgImage ? 'Background වෙනස් කරන්න' : 'Background Photo තෝරන්න'}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleBgUpload}
+                    className="hidden"
+                  />
+                </label>
+
+                {bgImage && (
+                  <button
+                    onClick={removeBgImage}
+                    className="bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 border border-rose-500/30 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1"
+                  >
+                    <X className="w-4 h-4" /> Remove
+                  </button>
+                )}
+              </div>
+
+              {bgImage && (
+                <div className="pt-2 space-y-1.5">
+                  <div className="flex justify-between text-xs text-slate-300">
+                    <span>Background අඳුරු ගතිය (Darkness):</span>
+                    <span className="font-bold text-emerald-400">{bgOverlay}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="20"
+                    max="95"
+                    value={bgOverlay}
+                    onChange={(e) => setBgOverlay(Number(e.target.value))}
+                    className="w-full accent-emerald-500"
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="bg-gradient-to-br from-slate-900/90 to-slate-800/90 backdrop-blur-md p-5 rounded-xl border border-emerald-500/30 text-center space-y-2 shadow-lg">
+              <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-emerald-500/10 text-emerald-400 mb-1">
+                <Code2 className="w-5 h-5" />
+              </div>
+              <p className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Developed By</p>
+              <h3 className="text-base font-bold text-white tracking-wide">RUMESH DILSHAN EKANAYAKE</h3>
+              <div className="pt-1">
+                <a
+                  href="tel:0701418815"
+                  className="inline-flex items-center gap-2 bg-slate-950/80 hover:bg-slate-950 text-emerald-400 font-semibold text-sm px-4 py-2 rounded-full border border-slate-700"
+                >
+                  <Phone className="w-4 h-4" />
+                  0701418815
+                </a>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <footer className="mt-8 pt-4 border-t border-slate-800/80 text-center text-[11px] text-slate-400 space-y-0.5">
+          <p>Developed by <span className="text-slate-200 font-semibold">RUMESH DILSHAN EKANAYAKE</span></p>
+          <p>Contact: <a href="tel:0701418815" className="text-emerald-400 font-medium">0701418815</a></p>
+        </footer>
+      </main>
+
+      <nav className="fixed bottom-0 left-0 right-0 bg-slate-900/90 backdrop-blur-md border-t border-slate-800/80 flex justify-around py-2 z-20">
+        <button
+          onClick={() => setActiveTab('roster')}
+          className={`flex flex-col items-center gap-1 px-3 py-1 rounded-lg ${activeTab === 'roster' ? 'text-emerald-400' : 'text-slate-400'}`}
+        >
+          <Clock className="w-5 h-5" />
+          <span className="text-[10px] font-medium">Daily Roster</span>
+        </button>
+        <button
+          onClick={() => setActiveTab('report')}
+          className={`flex flex-col items-center gap-1 px-3 py-1 rounded-lg ${activeTab === 'report' ? 'text-emerald-400' : 'text-slate-400'}`}
+        >
+          <BarChart3 className="w-5 h-5" />
+          <span className="text-[10px] font-medium">Monthly Report</span>
+        </button>
+        <button
+          onClick={() => setActiveTab('staff')}
+          className={`flex flex-col items-center gap-1 px-3 py-1 rounded-lg ${activeTab === 'staff' ? 'text-emerald-400' : 'text-slate-400'}`}
+        >
+          <Users className="w-5 h-5" />
+          <span className="text-[10px] font-medium">Staff</span>
+        </button>
+        <button
+          onClick={() => setActiveTab('settings')}
+          className={`flex flex-col items-center gap-1 px-3 py-1 rounded-lg ${activeTab === 'settings' ? 'text-emerald-400' : 'text-slate-400'}`}
+        >
+          <Settings className="w-5 h-5" />
+          <span className="text-[10px] font-medium">Settings</span>
+        </button>
+      </nav>
+    </div>
+  );
+}
