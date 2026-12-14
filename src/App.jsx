@@ -26,7 +26,8 @@ import {
   Eye,
   UserCheck,
   Cloud,
-  RefreshCw
+  RefreshCw,
+  Lock
 } from 'lucide-react';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { db } from './firebase';
@@ -172,6 +173,25 @@ function Time12Picker({ label, value24, onChange24 }) {
   );
 }
 export default function App() {
+  const [adminPassword, setAdminPassword] = useState(() => {
+    return localStorage.getItem('shop_admin_password') || '1234';
+  });
+  const [viewerPassword, setViewerPassword] = useState(() => {
+    return localStorage.getItem('shop_viewer_password') || '0000';
+  });
+  const [userRole, setUserRole] = useState(() => {
+    const savedRole = sessionStorage.getItem('shop_user_role');
+    return savedRole === 'admin' || savedRole === 'viewer' ? savedRole : '';
+  });
+  const [passwordInput, setPasswordInput] = useState('');
+  const [loginError, setLoginError] = useState('');
+  const [newAdminPassInput, setNewAdminPassInput] = useState('');
+  const [newViewerPassInput, setNewViewerPassInput] = useState('');
+
+  const isUnlocked = userRole === 'admin' || userRole === 'viewer';
+  const isAdmin = userRole === 'admin';
+  const isViewer = userRole === 'viewer';
+
   const [activeTab, setActiveTab] = useState('roster');
   const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [selectedMonth, setSelectedMonth] = useState(() => new Date().toISOString().slice(0, 7));
@@ -244,6 +264,61 @@ export default function App() {
   const showToast = (msg) => {
     setStatusMsg(msg);
     setTimeout(() => setStatusMsg(''), 3000);
+  };
+
+  useEffect(() => {
+    if (isViewer && activeTab === 'settings') {
+      setActiveTab('roster');
+    }
+  }, [isViewer, activeTab]);
+
+  const handleLoginSubmit = (e) => {
+    e.preventDefault();
+    if (passwordInput === adminPassword) {
+      setUserRole('admin');
+      sessionStorage.setItem('shop_user_role', 'admin');
+      setPasswordInput('');
+      setLoginError('');
+      showToast('Admin Login සාර්ථකයි! (Full Edit)');
+    } else if (passwordInput === viewerPassword) {
+      setUserRole('viewer');
+      sessionStorage.setItem('shop_user_role', 'viewer');
+      setActiveTab('roster');
+      setPasswordInput('');
+      setLoginError('');
+      showToast('Viewer Login සාර්ථකයි! (View Only)');
+    } else {
+      setLoginError('Password එක වැරදියි. නැවත උත්සාහ කරන්න.');
+    }
+  };
+
+  const handleLockApp = () => {
+    setUserRole('');
+    sessionStorage.removeItem('shop_user_role');
+    setPasswordInput('');
+    setLoginError('');
+  };
+
+  const handleSavePasswords = () => {
+    const nextAdmin = newAdminPassInput.trim() || adminPassword;
+    const nextViewer = newViewerPassInput.trim() || viewerPassword;
+
+    if (nextAdmin.length < 4 || nextViewer.length < 4) {
+      alert('Admin සහ Viewer passwords දෙකම අවම අකුරු/ඉලක්කම් 4ක් විය යුතුයි.');
+      return;
+    }
+    if (nextAdmin === nextViewer) {
+      alert('Admin Password එක සහ Viewer Password එක වෙනස් විය යුතුයි.');
+      return;
+    }
+
+    setAdminPassword(nextAdmin);
+    setViewerPassword(nextViewer);
+    localStorage.setItem('shop_admin_password', nextAdmin);
+    localStorage.setItem('shop_viewer_password', nextViewer);
+    setNewAdminPassInput('');
+    setNewViewerPassInput('');
+    showToast('Admin & Viewer Passwords Update වුණා!');
   };
 
   const pushStateToCloud = async (overrides = {}) => {
@@ -343,6 +418,7 @@ export default function App() {
   }, [rosterData]);
 
   const handleApplySyncRoom = () => {
+    if (!isAdmin) return;
     const cleaned = syncRoomInput.trim().replace(/[^a-zA-Z0-9_-]/g, '-');
     if (!cleaned) {
       alert('වලංගු Sync Room Code එකක් ඇතුළත් කරන්න.');
@@ -415,6 +491,7 @@ export default function App() {
   };
 
   const startEditStaff = (staff) => {
+    if (!isAdmin) return;
     setEditingStaffId(staff.id);
     setEditName(staff.name);
     setEditRole(ROLES.includes(staff.role) ? staff.role : (staff.role || 'Staff'));
@@ -423,6 +500,7 @@ export default function App() {
   };
 
   const saveEditStaff = (staffId) => {
+    if (!isAdmin) return;
     if (!editName.trim()) {
       alert('සේවකයාගේ නම ඇතුළත් කරන්න.');
       return;
@@ -473,6 +551,7 @@ export default function App() {
   };
 
   const handleLogoUpload = (e) => {
+    if (!isAdmin) return;
     const file = e.target.files?.[0];
     if (!file) return;
     compressImageFile(file, 300, 0.85, (logoDataUrl) => {
@@ -487,12 +566,14 @@ export default function App() {
   };
 
   const removeShopLogo = () => {
+    if (!isAdmin) return;
     localStorage.removeItem('shop_logo');
     setShopLogo('');
     showToast('Logo එක ඉවත් කළා.');
   };
 
   const handleBgUpload = (e) => {
+    if (!isAdmin) return;
     const file = e.target.files?.[0];
     if (!file) return;
     compressImageFile(file, 1080, 0.75, (compressedDataUrl) => {
@@ -507,6 +588,7 @@ export default function App() {
   };
 
   const removeBgImage = () => {
+    if (!isAdmin) return;
     localStorage.removeItem('shop_bg_image');
     setBgImage('');
   };
@@ -552,6 +634,7 @@ export default function App() {
   };
 
   const updateShift = (staff, field, value) => {
+    if (!isAdmin) return;
     const dateData = rosterData[selectedDate] || {};
     const currentShift = getShift(staff, selectedDate);
     const updated = {
@@ -580,6 +663,7 @@ export default function App() {
   };
 
   const copyPreviousDayRoster = () => {
+    if (!isAdmin) return;
     const prevDate = getPreviousDateStr(selectedDate);
     const prevDayRecords = rosterData[prevDate];
 
@@ -617,6 +701,7 @@ export default function App() {
   };
 
   const applyPreset = (staff, type) => {
+    if (!isAdmin) return;
     const currentShift = getShift(staff);
     let updatedShift = currentShift;
 
@@ -772,6 +857,7 @@ export default function App() {
   };
 
   const copyRosterWhatsAppText = async () => {
+    if (!isAdmin) return;
     const text = buildRosterWhatsAppText();
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -791,6 +877,7 @@ export default function App() {
   };
 
   const shareRosterWhatsAppText = () => {
+    if (!isAdmin) return;
     const text = buildRosterWhatsAppText();
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
   };
@@ -1029,7 +1116,7 @@ export default function App() {
 
     return canvas;
   };
-  const renderAllPosterPreviews = async () => {
+    const renderAllPosterPreviews = async () => {
     setIsRenderingThumbs(true);
     try {
       const nextThumbs = {};
@@ -1051,6 +1138,7 @@ export default function App() {
   };
 
   const openPosterPicker = async (mode = 'whatsapp') => {
+    if (!isAdmin) return;
     setPosterActionMode(mode);
     setZoomedPosterId(null);
     setShowPosterPicker(true);
@@ -1058,7 +1146,7 @@ export default function App() {
   };
 
   const executeSelectedPosterAction = async (posterId = selectedPosterId, mode = posterActionMode) => {
-    if (isExportingPoster) return;
+    if (!isAdmin || isExportingPoster) return;
     setIsExportingPoster(true);
     try {
       const canvas = await createDailyRosterCanvas(posterId);
@@ -1221,6 +1309,7 @@ export default function App() {
   };
 
   const copyIndividualReportText = async (detail) => {
+    if (!isAdmin) return;
     const text = buildIndividualReportText(detail);
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1240,6 +1329,7 @@ export default function App() {
   };
 
   const downloadIndividualReportPng = async (detail) => {
+    if (!isAdmin) return;
     const poster = VECTOR_POSTERS.find(p => p.id === selectedPosterId) || VECTOR_POSTERS[0];
     const logoImg = await loadCanvasImage(shopLogo);
     const avatarImg = await loadCanvasImage(detail.photo);
@@ -1384,6 +1474,7 @@ export default function App() {
   };
 
   const handleExportBackup = () => {
+    if (!isAdmin) return;
     const backupPayload = {
       app: 'ShopRosterManager',
       version: 1,
@@ -1408,6 +1499,7 @@ export default function App() {
   };
 
   const handleImportBackup = (e) => {
+    if (!isAdmin) return;
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -1476,7 +1568,7 @@ export default function App() {
 
   const handleAddStaff = (e) => {
     e.preventDefault();
-    if (!newStaffName.trim()) return;
+    if (!isAdmin || !newStaffName.trim()) return;
     const nextStaff = [
       ...staffList,
       {
@@ -1496,6 +1588,7 @@ export default function App() {
   };
 
   const handleDeleteStaff = (id) => {
+    if (!isAdmin) return;
     if (confirm('මෙම සේවකයා ඉවත් කරන්නද?')) {
       const nextStaff = staffList.filter(s => s.id !== id);
       setStaffList(nextStaff);
@@ -1535,6 +1628,65 @@ export default function App() {
     error: { label: 'SYNC ERROR', cls: 'bg-rose-500/15 text-rose-300 border-rose-500/30' }
   }[syncState] || { label: 'LIVE SYNC', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' };
 
+  if (!isUnlocked) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4 font-sans">
+        <div className="w-full max-w-sm bg-slate-900/95 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-5">
+          <div className="text-center space-y-2">
+            {shopLogo ? (
+              <img
+                src={shopLogo}
+                alt="Shop Logo"
+                className="w-16 h-16 rounded-2xl object-cover border-2 border-emerald-500/60 mx-auto shadow"
+              />
+            ) : (
+              <div className="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center mx-auto text-emerald-400">
+                <Lock className="w-7 h-7" />
+              </div>
+            )}
+            <h1 className="text-lg font-bold text-white">{shopName}</h1>
+            <p className="text-xs text-slate-400">
+              Admin හෝ Viewer Password එක ඇතුළත් කර Login වන්න
+            </p>
+          </div>
+
+          <form onSubmit={handleLoginSubmit} className="space-y-3">
+            <div>
+              <label className="text-xs text-slate-300 block mb-1">Password</label>
+              <input
+                type="password"
+                value={passwordInput}
+                onChange={(e) => {
+                  setPasswordInput(e.target.value);
+                  if (loginError) setLoginError('');
+                }}
+                placeholder="Enter password"
+                className="w-full bg-slate-800 text-white text-sm px-3.5 py-2.5 rounded-xl border border-slate-700 focus:outline-none focus:border-emerald-500"
+                required
+              />
+            </div>
+
+            {loginError && (
+              <p className="text-xs text-rose-400 font-medium">{loginError}</p>
+            )}
+
+            <button
+              type="submit"
+              className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition-all shadow-lg"
+            >
+              Login
+            </button>
+          </form>
+
+          <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-[11px] text-slate-400 space-y-1">
+            <p>• <span className="text-emerald-300 font-semibold">Admin</span> (Default: <span className="font-mono">1234</span>): Edit, Staff, Reports & Settings</p>
+            <p>• <span className="text-sky-300 font-semibold">Viewer</span> (Default: <span className="font-mono">0000</span>): Roster & Report View Only</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 pb-28 font-sans relative">
       {bgImage && (
@@ -1551,7 +1703,7 @@ export default function App() {
 
       <header className="bg-slate-900/90 backdrop-blur-md border-b border-slate-800/90 sticky top-0 z-20 px-4 py-2.5 flex items-center justify-between shadow-md gap-2">
         <div className="flex items-center gap-3 min-w-0">
-          <label className="relative cursor-pointer group shrink-0" title="Logo එක වෙනස් කරන්න">
+          <label className={`relative group shrink-0 ${isAdmin ? 'cursor-pointer' : 'cursor-default'}`} title={isAdmin ? 'Logo එක වෙනස් කරන්න' : shopName}>
             {shopLogo ? (
               <img
                 src={shopLogo}
@@ -1559,17 +1711,19 @@ export default function App() {
                 className="w-11 h-11 rounded-xl object-cover border-2 border-emerald-500/60 shadow-md"
               />
             ) : (
-              <div className="w-11 h-11 rounded-xl bg-slate-800 border-2 border-dashed border-emerald-500/50 flex flex-col items-center justify-center text-emerald-400 hover:bg-slate-700 transition-all">
+              <div className="w-11 h-11 rounded-xl bg-slate-800 border-2 border-dashed border-emerald-500/50 flex flex-col items-center justify-center text-emerald-400">
                 <Store className="w-5 h-5" />
-                <span className="text-[8px] font-bold mt-0.5">+ LOGO</span>
+                {isAdmin && <span className="text-[8px] font-bold mt-0.5">+ LOGO</span>}
               </div>
             )}
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handleLogoUpload}
-              className="hidden"
-            />
+            {isAdmin && (
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleLogoUpload}
+                className="hidden"
+              />
+            )}
           </label>
 
           <div className="min-w-0">
@@ -1579,10 +1733,28 @@ export default function App() {
         </div>
 
         <div className="flex flex-col items-end gap-1 shrink-0">
-          <span className={`text-[9px] px-2 py-0.5 rounded-full border font-bold flex items-center gap-1 ${syncBadge.cls}`}>
-            <Cloud className="w-2.5 h-2.5" />
-            {syncBadge.label}
-          </span>
+          <div className="flex items-center gap-1.5">
+            <span className={`text-[9px] px-2 py-0.5 rounded-full border font-bold ${
+              isAdmin
+                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                : 'bg-sky-500/15 text-sky-300 border-sky-500/30'
+            }`}>
+              {isAdmin ? 'ADMIN' : 'VIEW ONLY'}
+            </span>
+            <span className={`text-[9px] px-2 py-0.5 rounded-full border font-bold flex items-center gap-1 ${syncBadge.cls}`}>
+              <Cloud className="w-2.5 h-2.5" />
+              {syncBadge.label}
+            </span>
+            <button
+              type="button"
+              onClick={handleLockApp}
+              className="text-[9px] px-2 py-0.5 rounded-full border border-slate-700 bg-slate-800 text-slate-300 hover:text-white font-bold flex items-center gap-1"
+              title="Lock / Switch User"
+            >
+              <Lock className="w-2.5 h-2.5 text-amber-400" />
+              Lock
+            </button>
+          </div>
           <span className="text-[9px] text-slate-400 font-medium">5:30 AM - 9:00 PM</span>
         </div>
       </header>
@@ -1593,7 +1765,7 @@ export default function App() {
         </div>
       )}
 
-      {showPosterPicker && (
+      {showPosterPicker && isAdmin && (
         <div className="fixed inset-0 z-40 bg-black/90 backdrop-blur-sm flex items-end sm:items-center justify-center p-2.5">
           <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
             <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
@@ -1783,14 +1955,16 @@ export default function App() {
                 />
               </div>
 
-              <button
-                type="button"
-                onClick={copyPreviousDayRoster}
-                className="w-full bg-slate-800/90 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-semibold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all"
-              >
-                <Copy className="w-3.5 h-3.5" />
-                ඊයේ Roster එක ({getPreviousDateStr(selectedDate)}) Copy කරන්න
-              </button>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={copyPreviousDayRoster}
+                  className="w-full bg-slate-800/90 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-semibold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  ඊයේ Roster එක ({getPreviousDateStr(selectedDate)}) Copy කරන්න
+                </button>
+              )}
 
               <div className="flex gap-1.5 overflow-x-auto pb-1">
                 {['All', ...BRANCHES].map(b => (
@@ -1808,48 +1982,52 @@ export default function App() {
                 ))}
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => openPosterPicker('download')}
-                  className="bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 font-bold py-2.5 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all"
-                >
-                  <Download className="w-4 h-4" />
-                  10 Posters (Save)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openPosterPicker('whatsapp')}
-                  className="bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 font-bold py-2.5 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 shadow-lg transition-all"
-                >
-                  <Share2 className="w-4 h-4" />
-                  10 Posters (WA)
-                </button>
-              </div>
+              {isAdmin && (
+                <>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openPosterPicker('download')}
+                      className="bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 font-bold py-2.5 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all"
+                    >
+                      <Download className="w-4 h-4" />
+                      10 Posters (Save)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openPosterPicker('whatsapp')}
+                      className="bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 font-bold py-2.5 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 shadow-lg transition-all"
+                    >
+                      <Share2 className="w-4 h-4" />
+                      10 Posters (WA)
+                    </button>
+                  </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={copyRosterWhatsAppText}
-                  className="bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all"
-                >
-                  <Copy className="w-3.5 h-3.5 text-emerald-400" />
-                  Copy WA Text
-                </button>
-                <button
-                  type="button"
-                  onClick={shareRosterWhatsAppText}
-                  className="bg-emerald-950/80 hover:bg-emerald-900/80 text-emerald-300 border border-emerald-500/30 font-semibold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all"
-                >
-                  <MessageSquare className="w-3.5 h-3.5" />
-                  Send WA Text
-                </button>
-              </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={copyRosterWhatsAppText}
+                      className="bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all"
+                    >
+                      <Copy className="w-3.5 h-3.5 text-emerald-400" />
+                      Copy WA Text
+                    </button>
+                    <button
+                      type="button"
+                      onClick={shareRosterWhatsAppText}
+                      className="bg-emerald-950/80 hover:bg-emerald-900/80 text-emerald-300 border border-emerald-500/30 font-semibold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5" />
+                      Send WA Text
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
 
             {filteredStaff.length === 0 ? (
               <div className="text-center py-10 text-slate-400 text-sm bg-slate-900/70 backdrop-blur-md rounded-xl p-4">
-                මෙම Branch එකට සේවකයන් නොමැත. "Staff" ටැබ් එකෙන් සේවකයන් ඇතුළත් කරන්න.
+                මෙම Branch එකට සේවකයන් නොමැත. {isAdmin ? '"Staff" ටැබ් එකෙන් සේවකයන් ඇතුළත් කරන්න.' : ''}
               </div>
             ) : (
               filteredStaff.map(staff => {
@@ -1888,101 +2066,127 @@ export default function App() {
                       </div>
                     </div>
 
-                    <div className="flex gap-1.5 mb-3 overflow-x-auto pb-1">
-                      <button
-                        onClick={() => applyPreset(staff, 'full')}
-                        className="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-md border border-slate-700 whitespace-nowrap"
-                      >
-                        Full (5:30 AM - 9:00 PM)
-                      </button>
-                      <button
-                        onClick={() => applyPreset(staff, 'split3')}
-                        className="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-md border border-slate-700 whitespace-nowrap"
-                      >
-                        3h Break Shift
-                      </button>
-                      <button
-                        onClick={() => applyPreset(staff, 'off')}
-                        className="text-[11px] bg-rose-950/70 hover:bg-rose-900/70 text-rose-300 px-2.5 py-1 rounded-md border border-rose-800/50 whitespace-nowrap"
-                      >
-                        Mark Off
-                      </button>
-                    </div>
-
-                    {!shift.isOff && (
-                      <div className="space-y-2.5">
-                        <div className="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800/80 space-y-2">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] text-slate-300 font-medium">Session 1 (උදේ වරුව)</span>
-                            <div className="flex items-center gap-1">
-                              <MapPin className="w-3 h-3 text-emerald-400" />
-                              <select
-                                value={shift.s1Branch}
-                                onChange={(e) => updateShift(staff, 's1Branch', e.target.value)}
-                                className="bg-slate-800 text-emerald-300 text-[11px] font-semibold px-2 py-1 rounded border border-slate-700 focus:outline-none"
-                              >
-                                {BRANCHES.map(b => (
-                                  <option key={b} value={b}>{b}</option>
-                                ))}
-                              </select>
-                            </div>
-                          </div>
-
-                          <div className="grid grid-cols-1 gap-2">
-                            <Time12Picker
-                              label="Shift On (In)"
-                              value24={shift.s1In}
-                              onChange24={(val) => updateShift(staff, 's1In', val)}
-                            />
-                            <Time12Picker
-                              label="Shift Off (Out)"
-                              value24={shift.s1Out}
-                              onChange24={(val) => updateShift(staff, 's1Out', val)}
-                            />
-                          </div>
+                    {isAdmin ? (
+                      <>
+                        <div className="flex gap-1.5 mb-3 overflow-x-auto pb-1">
+                          <button
+                            onClick={() => applyPreset(staff, 'full')}
+                            className="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-md border border-slate-700 whitespace-nowrap"
+                          >
+                            Full (5:30 AM - 9:00 PM)
+                          </button>
+                          <button
+                            onClick={() => applyPreset(staff, 'split3')}
+                            className="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-md border border-slate-700 whitespace-nowrap"
+                          >
+                            3h Break Shift
+                          </button>
+                          <button
+                            onClick={() => applyPreset(staff, 'off')}
+                            className="text-[11px] bg-rose-950/70 hover:bg-rose-900/70 text-rose-300 px-2.5 py-1 rounded-md border border-rose-800/50 whitespace-nowrap"
+                          >
+                            Mark Off
+                          </button>
                         </div>
 
-                        <div className="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800/80 space-y-2">
-                          <div className="flex justify-between items-center gap-2 flex-wrap">
-                            <span className="text-[11px] text-slate-300 font-medium flex items-center gap-1">
-                              <Coffee className="w-3 h-3 text-amber-400" />
-                              Session 2 (Break පසු)
-                            </span>
+                        {!shift.isOff && (
+                          <div className="space-y-2.5">
+                            <div className="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800/80 space-y-2">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[11px] text-slate-300 font-medium">Session 1 (උදේ වරුව)</span>
+                                <div className="flex items-center gap-1">
+                                  <MapPin className="w-3 h-3 text-emerald-400" />
+                                  <select
+                                    value={shift.s1Branch}
+                                    onChange={(e) => updateShift(staff, 's1Branch', e.target.value)}
+                                    className="bg-slate-800 text-emerald-300 text-[11px] font-semibold px-2 py-1 rounded border border-slate-700 focus:outline-none"
+                                  >
+                                    {BRANCHES.map(b => (
+                                      <option key={b} value={b}>{b}</option>
+                                    ))}
+                                  </select>
+                                </div>
+                              </div>
 
-                            <div className="flex items-center gap-2">
-                              {stats.breakHours > 0 && (
-                                <span className="text-[10px] text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded">
-                                  Break: {formatHours(stats.breakHours)}
+                              <div className="grid grid-cols-1 gap-2">
+                                <Time12Picker
+                                  label="Shift On (In)"
+                                  value24={shift.s1In}
+                                  onChange24={(val) => updateShift(staff, 's1In', val)}
+                                />
+                                <Time12Picker
+                                  label="Shift Off (Out)"
+                                  value24={shift.s1Out}
+                                  onChange24={(val) => updateShift(staff, 's1Out', val)}
+                                />
+                              </div>
+                            </div>
+
+                            <div className="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800/80 space-y-2">
+                              <div className="flex justify-between items-center gap-2 flex-wrap">
+                                <span className="text-[11px] text-slate-300 font-medium flex items-center gap-1">
+                                  <Coffee className="w-3 h-3 text-amber-400" />
+                                  Session 2 (Break පසු)
                                 </span>
-                              )}
-                              <div className="flex items-center gap-1">
-                                <MapPin className="w-3 h-3 text-emerald-400" />
-                                <select
-                                  value={shift.s2Branch}
-                                  onChange={(e) => updateShift(staff, 's2Branch', e.target.value)}
-                                  className="bg-slate-800 text-emerald-300 text-[11px] font-semibold px-2 py-1 rounded border border-slate-700 focus:outline-none"
-                                >
-                                  {BRANCHES.map(b => (
-                                    <option key={b} value={b}>{b}</option>
-                                  ))}
-                                </select>
+
+                                <div className="flex items-center gap-2">
+                                  {stats.breakHours > 0 && (
+                                    <span className="text-[10px] text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded">
+                                      Break: {formatHours(stats.breakHours)}
+                                    </span>
+                                  )}
+                                  <div className="flex items-center gap-1">
+                                    <MapPin className="w-3 h-3 text-emerald-400" />
+                                    <select
+                                      value={shift.s2Branch}
+                                      onChange={(e) => updateShift(staff, 's2Branch', e.target.value)}
+                                      className="bg-slate-800 text-emerald-300 text-[11px] font-semibold px-2 py-1 rounded border border-slate-700 focus:outline-none"
+                                    >
+                                      {BRANCHES.map(b => (
+                                        <option key={b} value={b}>{b}</option>
+                                      ))}
+                                    </select>
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="grid grid-cols-1 gap-2">
+                                <Time12Picker
+                                  label="Re-Start (In)"
+                                  value24={shift.s2In}
+                                  onChange24={(val) => updateShift(staff, 's2In', val)}
+                                />
+                                <Time12Picker
+                                  label="Final Off (Out)"
+                                  value24={shift.s2Out}
+                                  onChange24={(val) => updateShift(staff, 's2Out', val)}
+                                />
                               </div>
                             </div>
                           </div>
-
-                          <div className="grid grid-cols-1 gap-2">
-                            <Time12Picker
-                              label="Re-Start (In)"
-                              value24={shift.s2In}
-                              onChange24={(val) => updateShift(staff, 's2In', val)}
-                            />
-                            <Time12Picker
-                              label="Final Off (Out)"
-                              value24={shift.s2Out}
-                              onChange24={(val) => updateShift(staff, 's2Out', val)}
-                            />
-                          </div>
-                        </div>
+                        )}
+                      </>
+                    ) : (
+                      <div className="bg-slate-950/65 p-2.5 rounded-lg border border-slate-800/80 text-xs space-y-1">
+                        {shift.isOff ? (
+                          <p className="text-rose-400 font-semibold">OFF DAY ({shift.s1Branch})</p>
+                        ) : (
+                          <>
+                            {shift.s1In && shift.s1Out && (
+                              <p className="text-slate-200">
+                                Session 1 ({shift.s1Branch}): <span className="font-semibold text-emerald-300">{formatTime12h(shift.s1In)} - {formatTime12h(shift.s1Out)}</span>
+                              </p>
+                            )}
+                            {shift.s2In && shift.s2Out && (
+                              <p className="text-slate-200">
+                                Session 2 ({shift.s2Branch}): <span className="font-semibold text-amber-300">{formatTime12h(shift.s2In)} - {formatTime12h(shift.s2Out)}</span>
+                              </p>
+                            )}
+                            {!shift.s1In && !shift.s1Out && !shift.s2In && !shift.s2Out && (
+                              <p className="text-slate-400">Shift Not Assigned ({shift.s1Branch})</p>
+                            )}
+                          </>
+                        )}
                       </div>
                     )}
                   </div>
@@ -2023,7 +2227,7 @@ export default function App() {
               </div>
 
               <p className="text-[11px] text-emerald-300/90">
-                App User View Only • පැය ගණන් සහ මාසික වාර්තාව ඇප් එක තුළ පමණි (OT threshold: {NORMAL_WORK_HOURS}h/day).
+                {isAdmin ? 'Admin View' : 'Viewer Read-Only View'} • OT threshold: {NORMAL_WORK_HOURS}h/day.
               </p>
             </div>
 
@@ -2064,24 +2268,26 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => copyIndividualReportText(individualDetail)}
-                      className="bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-bold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5"
-                    >
-                      <Copy className="w-3.5 h-3.5" />
-                      Copy Report
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => downloadIndividualReportPng(individualDetail)}
-                      className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      Save PNG
-                    </button>
-                  </div>
+                  {isAdmin && (
+                    <div className="grid grid-cols-2 gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => copyIndividualReportText(individualDetail)}
+                        className="bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-bold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5"
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                        Copy Report
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => downloadIndividualReportPng(individualDetail)}
+                        className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        Save PNG
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-2.5">
@@ -2188,92 +2394,94 @@ export default function App() {
 
         {activeTab === 'staff' && (
           <div className="space-y-4">
-            <form onSubmit={handleAddStaff} className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
-              <h2 className="text-sm font-bold text-white">අලුත් සේවකයෙක් ඇතුළත් කරන්න</h2>
+            {isAdmin && (
+              <form onSubmit={handleAddStaff} className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
+                <h2 className="text-sm font-bold text-white">අලුත් සේවකයෙක් ඇතුළත් කරන්න</h2>
 
-              <div className="flex items-center gap-3 pt-1">
-                <label className="relative cursor-pointer shrink-0" title="සේවකයාගේ Photo එක තෝරන්න">
-                  {newStaffPhoto ? (
-                    <img
-                      src={newStaffPhoto}
-                      alt="New Staff"
-                      className="w-14 h-14 rounded-full object-cover border-2 border-emerald-500 shadow"
+                <div className="flex items-center gap-3 pt-1">
+                  <label className="relative cursor-pointer shrink-0" title="සේවකයාගේ Photo එක තෝරන්න">
+                    {newStaffPhoto ? (
+                      <img
+                        src={newStaffPhoto}
+                        alt="New Staff"
+                        className="w-14 h-14 rounded-full object-cover border-2 border-emerald-500 shadow"
+                      />
+                    ) : (
+                      <div className="w-14 h-14 rounded-full bg-slate-800 border-2 border-dashed border-emerald-500/50 flex flex-col items-center justify-center text-emerald-400">
+                        <Camera className="w-5 h-5" />
+                        <span className="text-[8px] font-bold mt-0.5">PHOTO</span>
+                      </div>
+                    )}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleNewStaffPhoto}
+                      className="hidden"
                     />
-                  ) : (
-                    <div className="w-14 h-14 rounded-full bg-slate-800 border-2 border-dashed border-emerald-500/50 flex flex-col items-center justify-center text-emerald-400">
-                      <Camera className="w-5 h-5" />
-                      <span className="text-[8px] font-bold mt-0.5">PHOTO</span>
-                    </div>
-                  )}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleNewStaffPhoto}
-                    className="hidden"
-                  />
-                </label>
+                  </label>
 
-                <div className="flex-1">
-                  <p className="text-xs font-medium text-slate-200">Round Staff Photo</p>
-                  <p className="text-[11px] text-slate-400">නම ළඟින් රවුමට පෙන්වීමට Photo එකක් තෝරන්න.</p>
-                  {newStaffPhoto && (
-                    <button
-                      type="button"
-                      onClick={() => setNewStaffPhoto('')}
-                      className="text-[11px] text-rose-400 mt-0.5 underline"
-                    >
-                      Photo ඉවත් කරන්න
-                    </button>
-                  )}
+                  <div className="flex-1">
+                    <p className="text-xs font-medium text-slate-200">Round Staff Photo</p>
+                    <p className="text-[11px] text-slate-400">නම ළඟින් රවුමට පෙන්වීමට Photo එකක් තෝරන්න.</p>
+                    {newStaffPhoto && (
+                      <button
+                        type="button"
+                        onClick={() => setNewStaffPhoto('')}
+                        className="text-[11px] text-rose-400 mt-0.5 underline"
+                      >
+                        Photo ඉවත් කරන්න
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
 
-              <input
-                type="text"
-                placeholder="නම (උදා: කසුන්)"
-                value={newStaffName}
-                onChange={(e) => setNewStaffName(e.target.value)}
-                className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
-                required
-              />
-
-              <div>
-                <label className="text-xs text-slate-400 block mb-1">තනතුර (Role) තෝරන්න:</label>
-                <select
-                  value={newStaffRole}
-                  onChange={(e) => setNewStaffRole(e.target.value)}
+                <input
+                  type="text"
+                  placeholder="නම (උදා: කසුන්)"
+                  value={newStaffName}
+                  onChange={(e) => setNewStaffName(e.target.value)}
                   className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
-                >
-                  {ROLES.map(r => (
-                    <option key={r} value={r}>{r}</option>
-                  ))}
-                </select>
-              </div>
+                  required
+                />
 
-              <div>
-                <label className="text-xs text-slate-400 block mb-1">ප්‍රධාන Branch එක තෝරන්න:</label>
-                <select
-                  value={newStaffBranch}
-                  onChange={(e) => setNewStaffBranch(e.target.value)}
-                  className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
-                >
-                  {BRANCHES.map(b => (
-                    <option key={b} value={b}>{b}</option>
-                  ))}
-                </select>
-              </div>
+                <div>
+                  <label className="text-xs text-slate-400 block mb-1">තනතුර (Role) තෝරන්න:</label>
+                  <select
+                    value={newStaffRole}
+                    onChange={(e) => setNewStaffRole(e.target.value)}
+                    className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
+                  >
+                    {ROLES.map(r => (
+                      <option key={r} value={r}>{r}</option>
+                    ))}
+                  </select>
+                </div>
 
-              <button
-                type="submit"
-                className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2 rounded-lg text-sm flex items-center justify-center gap-1.5"
-              >
-                <Plus className="w-4 h-4" /> Add Staff
-              </button>
-            </form>
+                <div>
+                  <label className="text-xs text-slate-400 block mb-1">ප්‍රධාන Branch එක තෝරන්න:</label>
+                  <select
+                    value={newStaffBranch}
+                    onChange={(e) => setNewStaffBranch(e.target.value)}
+                    className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
+                  >
+                    {BRANCHES.map(b => (
+                      <option key={b} value={b}>{b}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2 rounded-lg text-sm flex items-center justify-center gap-1.5"
+                >
+                  <Plus className="w-4 h-4" /> Add Staff
+                </button>
+              </form>
+            )}
 
             <div className="space-y-2.5">
               {sortStaffByPriority(staffList).map(staff => {
-                const isEditing = editingStaffId === staff.id;
+                const isEditing = isAdmin && editingStaffId === staff.id;
 
                 if (isEditing) {
                   return (
@@ -2383,24 +2591,26 @@ export default function App() {
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => startEditStaff(staff)}
-                        className="text-emerald-400 hover:bg-emerald-500/10 p-2 rounded-lg"
-                        title="Edit Details"
-                      >
-                        <Pencil className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteStaff(staff.id)}
-                        className="text-rose-400 hover:bg-rose-500/10 p-2 rounded-lg"
-                        title="Delete Staff"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
+                    {isAdmin && (
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => startEditStaff(staff)}
+                          className="text-emerald-400 hover:bg-emerald-500/10 p-2 rounded-lg"
+                          title="Edit Details"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteStaff(staff.id)}
+                          className="text-rose-400 hover:bg-rose-500/10 p-2 rounded-lg"
+                          title="Delete Staff"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -2408,8 +2618,39 @@ export default function App() {
           </div>
         )}
 
-        {activeTab === 'settings' && (
+        {activeTab === 'settings' && isAdmin && (
           <div className="space-y-4">
+            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
+              <h2 className="text-base font-bold text-white flex items-center gap-2">
+                <Lock className="w-4 h-4 text-emerald-400" />
+                Admin & Viewer Passwords
+              </h2>
+              <p className="text-xs text-slate-400">
+                Admin (Edit) සහ Viewer (View Only) සඳහා වෙනම passwords සකසන්න (Default Admin: <span className="font-mono text-emerald-300">1234</span>, Default Viewer: <span className="font-mono text-sky-300">0000</span>).
+              </p>
+              <input
+                type="password"
+                value={newAdminPassInput}
+                onChange={(e) => setNewAdminPassInput(e.target.value)}
+                placeholder="New Admin Password (min 4 chars)"
+                className="w-full bg-slate-800 text-white text-xs px-3 py-2 rounded-lg border border-slate-700"
+              />
+              <input
+                type="password"
+                value={newViewerPassInput}
+                onChange={(e) => setNewViewerPassInput(e.target.value)}
+                placeholder="New Viewer Password (min 4 chars)"
+                className="w-full bg-slate-800 text-white text-xs px-3 py-2 rounded-lg border border-slate-700"
+              />
+              <button
+                type="button"
+                onClick={handleSavePasswords}
+                className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 px-3 rounded-lg text-xs"
+              >
+                Save Passwords
+              </button>
+            </div>
+
             <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-emerald-500/35 space-y-3">
               <div className="flex items-center justify-between">
                 <h2 className="text-base font-bold text-white flex items-center gap-2">
@@ -2665,15 +2906,18 @@ export default function App() {
           <Users className="w-5 h-5" />
           <span className="text-[10px] font-medium">Staff</span>
         </button>
-        <button
-          onClick={() => setActiveTab('settings')}
-          className={`flex flex-col items-center gap-1 px-3 py-1 rounded-lg ${activeTab === 'settings' ? 'text-emerald-400' : 'text-slate-400'}`}
-        >
-          <Settings className="w-5 h-5" />
-          <span className="text-[10px] font-medium">Settings</span>
-        </button>
+        {isAdmin && (
+          <button
+            onClick={() => setActiveTab('settings')}
+            className={`flex flex-col items-center gap-1 px-3 py-1 rounded-lg ${activeTab === 'settings' ? 'text-emerald-400' : 'text-slate-400'}`}
+          >
+            <Settings className="w-5 h-5" />
+            <span className="text-[10px] font-medium">Settings</span>
+          </button>
+        )}
       </nav>
     </div>
   );
 }
+
 
