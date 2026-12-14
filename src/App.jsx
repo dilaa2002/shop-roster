@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Calendar,
   Users,
@@ -24,8 +24,12 @@ import {
   Upload,
   Sparkles,
   Eye,
-  UserCheck
+  UserCheck,
+  Cloud,
+  RefreshCw
 } from 'lucide-react';
+import { doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { db } from './firebase';
 
 const BRANCHES = ['Dhalugama', 'Kelaniya', 'Jude Place'];
 const ROLES = ['Supervisor', 'Cashier', 'Staff', 'Training'];
@@ -175,6 +179,16 @@ export default function App() {
   const [branchFilter, setBranchFilter] = useState('All');
   const [statusMsg, setStatusMsg] = useState('');
 
+  const [syncRoomId, setSyncRoomId] = useState(() => {
+    return localStorage.getItem('shop_sync_room') || 'shop-roster-main';
+  });
+  const [syncRoomInput, setSyncRoomInput] = useState(() => {
+    return localStorage.getItem('shop_sync_room') || 'shop-roster-main';
+  });
+  const [syncState, setSyncState] = useState('connecting');
+  const isRemoteApplyingRef = useRef(false);
+  const hasLoadedInitialCloudRef = useRef(false);
+
   const [selectedPosterId, setSelectedPosterId] = useState(() => {
     return localStorage.getItem('shop_selected_poster') || VECTOR_POSTERS[0].id;
   });
@@ -227,6 +241,83 @@ export default function App() {
     return saved ? JSON.parse(saved) : {};
   });
 
+  const showToast = (msg) => {
+    setStatusMsg(msg);
+    setTimeout(() => setStatusMsg(''), 3000);
+  };
+
+  const pushStateToCloud = async (overrides = {}) => {
+    const cleanRoom = (overrides.roomId || syncRoomId || 'shop-roster-main').trim();
+    if (!cleanRoom) return;
+
+    const payload = {
+      shopName: overrides.shopName !== undefined ? overrides.shopName : shopName,
+      selectedPosterId: overrides.selectedPosterId !== undefined ? overrides.selectedPosterId : selectedPosterId,
+      staffList: overrides.staffList !== undefined ? overrides.staffList : staffList,
+      rosterData: overrides.rosterData !== undefined ? overrides.rosterData : rosterData,
+      updatedAt: Date.now()
+    };
+
+    try {
+      setSyncState('syncing');
+      await setDoc(doc(db, 'rosters', cleanRoom), payload, { merge: true });
+      setSyncState('live');
+    } catch (err) {
+      console.error('Firebase sync write error:', err);
+      setSyncState('error');
+    }
+  };
+
+  useEffect(() => {
+    const cleanRoom = (syncRoomId || 'shop-roster-main').trim();
+    if (!cleanRoom) return;
+
+    hasLoadedInitialCloudRef.current = false;
+    setSyncState('connecting');
+
+    const docRef = doc(db, 'rosters', cleanRoom);
+    const unsubscribe = onSnapshot(
+      docRef,
+      (snap) => {
+        if (snap.exists()) {
+          const data = snap.data() || {};
+          isRemoteApplyingRef.current = true;
+
+          if (typeof data.shopName === 'string' && data.shopName.trim()) {
+            setShopName(data.shopName);
+            localStorage.setItem('shop_name', data.shopName);
+          }
+          if (typeof data.selectedPosterId === 'string') {
+            setSelectedPosterId(data.selectedPosterId);
+            localStorage.setItem('shop_selected_poster', data.selectedPosterId);
+          }
+          if (Array.isArray(data.staffList)) {
+            setStaffList(data.staffList);
+            localStorage.setItem('shop_staff_v3', JSON.stringify(data.staffList));
+          }
+          if (data.rosterData && typeof data.rosterData === 'object') {
+            setRosterData(data.rosterData);
+            localStorage.setItem('shop_roster_v2', JSON.stringify(data.rosterData));
+          }
+
+          setTimeout(() => {
+            isRemoteApplyingRef.current = false;
+          }, 50);
+          setSyncState('live');
+        } else {
+          pushStateToCloud({ roomId: cleanRoom });
+        }
+        hasLoadedInitialCloudRef.current = true;
+      },
+      (err) => {
+        console.error('Firebase snapshot error:', err);
+        setSyncState('error');
+      }
+    );
+
+    return () => unsubscribe();
+  }, [syncRoomId]);
+
   useEffect(() => {
     localStorage.setItem('shop_name', shopName);
   }, [shopName]);
@@ -251,9 +342,16 @@ export default function App() {
     localStorage.setItem('shop_roster_v2', JSON.stringify(rosterData));
   }, [rosterData]);
 
-  const showToast = (msg) => {
-    setStatusMsg(msg);
-    setTimeout(() => setStatusMsg(''), 3000);
+  const handleApplySyncRoom = () => {
+    const cleaned = syncRoomInput.trim().replace(/[^a-zA-Z0-9_-]/g, '-');
+    if (!cleaned) {
+      alert('වලංගු Sync Room Code එකක් ඇතුළත් කරන්න.');
+      return;
+    }
+    setSyncRoomInput(cleaned);
+    setSyncRoomId(cleaned);
+    localStorage.setItem('shop_sync_room', cleaned);
+    showToast(`Sync Room: ${cleaned} වෙත සම්බන්ධ වුණා!`);
   };
 
   const getRolePriority = (role = '') => {
@@ -303,7 +401,7 @@ export default function App() {
   const handleNewStaffPhoto = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    compressImageFile(file, 240, 0.75, (dataUrl) => {
+    compressImageFile(file, 160, 0.7, (dataUrl) => {
       setNewStaffPhoto(dataUrl);
     });
   };
@@ -311,7 +409,7 @@ export default function App() {
   const handleEditStaffPhoto = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    compressImageFile(file, 240, 0.75, (dataUrl) => {
+    compressImageFile(file, 160, 0.7, (dataUrl) => {
       setEditPhoto(dataUrl);
     });
   };
@@ -329,21 +427,21 @@ export default function App() {
       alert('සේවකයාගේ නම ඇතුළත් කරන්න.');
       return;
     }
-    setStaffList(prev =>
-      prev.map(s =>
-        s.id === staffId
-          ? {
-              ...s,
-              name: editName.trim(),
-              role: editRole,
-              defaultBranch: editBranch,
-              photo: editPhoto
-            }
-          : s
-      )
+    const nextStaff = staffList.map(s =>
+      s.id === staffId
+        ? {
+            ...s,
+            name: editName.trim(),
+            role: editRole,
+            defaultBranch: editBranch,
+            photo: editPhoto
+          }
+        : s
     );
+    setStaffList(nextStaff);
     setEditingStaffId(null);
-    showToast('Staff Details Update වුණා!');
+    pushStateToCloud({ staffList: nextStaff });
+    showToast('Staff Details Update & Sync වුණා!');
   };
 
   const StaffAvatar = ({ staff, size = 'md' }) => {
@@ -454,30 +552,31 @@ export default function App() {
   };
 
   const updateShift = (staff, field, value) => {
-    setRosterData(prev => {
-      const dateData = prev[selectedDate] || {};
-      const currentShift = getShift(staff, selectedDate);
-      const updated = {
-        ...currentShift,
-        [field]: value
-      };
+    const dateData = rosterData[selectedDate] || {};
+    const currentShift = getShift(staff, selectedDate);
+    const updated = {
+      ...currentShift,
+      [field]: value
+    };
 
-      if (field === 's1Branch') {
-        updated.branch = value;
+    if (field === 's1Branch') {
+      updated.branch = value;
+    }
+
+    if (['s1In', 's1Out', 's2In', 's2Out'].includes(field) && value !== '') {
+      updated.isOff = false;
+    }
+
+    const nextRoster = {
+      ...rosterData,
+      [selectedDate]: {
+        ...dateData,
+        [staff.id]: updated
       }
+    };
 
-      if (['s1In', 's1Out', 's2In', 's2Out'].includes(field) && value !== '') {
-        updated.isOff = false;
-      }
-
-      return {
-        ...prev,
-        [selectedDate]: {
-          ...dateData,
-          [staff.id]: updated
-        }
-      };
-    });
+    setRosterData(nextRoster);
+    pushStateToCloud({ rosterData: nextRoster });
   };
 
   const copyPreviousDayRoster = () => {
@@ -489,61 +588,56 @@ export default function App() {
       return;
     }
 
-    setRosterData(prev => {
-      const existingCurrent = prev[selectedDate] || {};
-      const mergedCurrent = { ...existingCurrent };
+    const existingCurrent = rosterData[selectedDate] || {};
+    const mergedCurrent = { ...existingCurrent };
 
-      Object.entries(prevDayRecords).forEach(([staffId, rec]) => {
-        if (!rec) return;
-        const baseBranch = rec.branch || BRANCHES[0];
-        mergedCurrent[staffId] = {
-          branch: baseBranch,
-          s1Branch: rec.s1Branch || baseBranch,
-          s2Branch: rec.s2Branch || rec.s1Branch || baseBranch,
-          s1In: rec.s1In || '',
-          s1Out: rec.s1Out || '',
-          s2In: rec.s2In || '',
-          s2Out: rec.s2Out || '',
-          isOff: Boolean(rec.isOff)
-        };
-      });
-
-      return {
-        ...prev,
-        [selectedDate]: mergedCurrent
+    Object.entries(prevDayRecords).forEach(([staffId, rec]) => {
+      if (!rec) return;
+      const baseBranch = rec.branch || BRANCHES[0];
+      mergedCurrent[staffId] = {
+        branch: baseBranch,
+        s1Branch: rec.s1Branch || baseBranch,
+        s2Branch: rec.s2Branch || rec.s1Branch || baseBranch,
+        s1In: rec.s1In || '',
+        s1Out: rec.s1Out || '',
+        s2In: rec.s2In || '',
+        s2Out: rec.s2Out || '',
+        isOff: Boolean(rec.isOff)
       };
     });
 
-    showToast(`${prevDate} Roster එක ${selectedDate} වෙත Copy කළා!`);
+    const nextRoster = {
+      ...rosterData,
+      [selectedDate]: mergedCurrent
+    };
+
+    setRosterData(nextRoster);
+    pushStateToCloud({ rosterData: nextRoster });
+    showToast(`${prevDate} Roster එක ${selectedDate} වෙත Copy & Sync කළා!`);
   };
 
   const applyPreset = (staff, type) => {
     const currentShift = getShift(staff);
+    let updatedShift = currentShift;
+
     if (type === 'full') {
-      setRosterData(prev => ({
-        ...prev,
-        [selectedDate]: {
-          ...(prev[selectedDate] || {}),
-          [staff.id]: { ...currentShift, s1In: '05:30', s1Out: '21:00', s2In: '', s2Out: '', isOff: false }
-        }
-      }));
+      updatedShift = { ...currentShift, s1In: '05:30', s1Out: '21:00', s2In: '', s2Out: '', isOff: false };
     } else if (type === 'split3') {
-      setRosterData(prev => ({
-        ...prev,
-        [selectedDate]: {
-          ...(prev[selectedDate] || {}),
-          [staff.id]: { ...currentShift, s1In: '05:30', s1Out: '13:00', s2In: '16:00', s2Out: '21:00', isOff: false }
-        }
-      }));
+      updatedShift = { ...currentShift, s1In: '05:30', s1Out: '13:00', s2In: '16:00', s2Out: '21:00', isOff: false };
     } else if (type === 'off') {
-      setRosterData(prev => ({
-        ...prev,
-        [selectedDate]: {
-          ...(prev[selectedDate] || {}),
-          [staff.id]: { ...currentShift, s1In: '', s1Out: '', s2In: '', s2Out: '', isOff: true }
-        }
-      }));
+      updatedShift = { ...currentShift, s1In: '', s1Out: '', s2In: '', s2Out: '', isOff: true };
     }
+
+    const nextRoster = {
+      ...rosterData,
+      [selectedDate]: {
+        ...(rosterData[selectedDate] || {}),
+        [staff.id]: updatedShift
+      }
+    };
+
+    setRosterData(nextRoster);
+    pushStateToCloud({ rosterData: nextRoster });
   };
 
   const getDailyStats = (shift) => {
@@ -935,7 +1029,6 @@ export default function App() {
 
     return canvas;
   };
-
   const renderAllPosterPreviews = async () => {
     setIsRenderingThumbs(true);
     try {
@@ -1289,6 +1382,7 @@ export default function App() {
     link.click();
     showToast(`${detail.name} ගේ Report PNG Download වුණා!`);
   };
+
   const handleExportBackup = () => {
     const backupPayload = {
       app: 'ShopRosterManager',
@@ -1330,10 +1424,16 @@ export default function App() {
           return;
         }
 
-        if (typeof parsed.shopName === 'string' && parsed.shopName.trim()) {
-          setShopName(parsed.shopName.trim());
-          localStorage.setItem('shop_name', parsed.shopName.trim());
-        }
+        const nextName = typeof parsed.shopName === 'string' && parsed.shopName.trim()
+          ? parsed.shopName.trim()
+          : shopName;
+        const nextPoster = typeof parsed.selectedPosterId === 'string'
+          ? parsed.selectedPosterId
+          : selectedPosterId;
+
+        setShopName(nextName);
+        localStorage.setItem('shop_name', nextName);
+
         if (typeof parsed.shopLogo === 'string') {
           setShopLogo(parsed.shopLogo);
           if (parsed.shopLogo) localStorage.setItem('shop_logo', parsed.shopLogo);
@@ -1348,17 +1448,23 @@ export default function App() {
           setBgOverlay(parsed.bgOverlay);
           localStorage.setItem('shop_bg_overlay', String(parsed.bgOverlay));
         }
-        if (typeof parsed.selectedPosterId === 'string') {
-          setSelectedPosterId(parsed.selectedPosterId);
-          localStorage.setItem('shop_selected_poster', parsed.selectedPosterId);
-        }
+
+        setSelectedPosterId(nextPoster);
+        localStorage.setItem('shop_selected_poster', nextPoster);
 
         setStaffList(parsed.staffList);
         setRosterData(parsed.rosterData);
         localStorage.setItem('shop_staff_v3', JSON.stringify(parsed.staffList));
         localStorage.setItem('shop_roster_v2', JSON.stringify(parsed.rosterData));
 
-        showToast('Backup Data සාර්ථකව Restore වුණා!');
+        pushStateToCloud({
+          shopName: nextName,
+          selectedPosterId: nextPoster,
+          staffList: parsed.staffList,
+          rosterData: parsed.rosterData
+        });
+
+        showToast('Backup Data සාර්ථකව Restore & Sync වුණා!');
       } catch (err) {
         alert('Backup file එක කියවීමේදී දෝෂයක් ඇති විය.');
       } finally {
@@ -1371,7 +1477,7 @@ export default function App() {
   const handleAddStaff = (e) => {
     e.preventDefault();
     if (!newStaffName.trim()) return;
-    setStaffList([
+    const nextStaff = [
       ...staffList,
       {
         id: Date.now().toString(),
@@ -1380,18 +1486,22 @@ export default function App() {
         defaultBranch: newStaffBranch,
         photo: newStaffPhoto
       }
-    ]);
+    ];
+    setStaffList(nextStaff);
     setNewStaffName('');
     setNewStaffRole('Staff');
     setNewStaffPhoto('');
-    showToast('සේවකයා Add කළා!');
+    pushStateToCloud({ staffList: nextStaff });
+    showToast('සේවකයා Add & Sync කළා!');
   };
 
   const handleDeleteStaff = (id) => {
     if (confirm('මෙම සේවකයා ඉවත් කරන්නද?')) {
-      setStaffList(staffList.filter(s => s.id !== id));
+      const nextStaff = staffList.filter(s => s.id !== id);
+      setStaffList(nextStaff);
       if (editingStaffId === id) setEditingStaffId(null);
       if (reportStaffId === id) setReportStaffId('all');
+      pushStateToCloud({ staffList: nextStaff });
     }
   };
 
@@ -1418,6 +1528,13 @@ export default function App() {
     ? getIndividualMonthlyDetails(selectedSingleStaff)
     : null;
 
+  const syncBadge = {
+    live: { label: 'LIVE SYNC', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
+    syncing: { label: 'SYNCING...', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
+    connecting: { label: 'CONNECTING', cls: 'bg-sky-500/15 text-sky-300 border-sky-500/30' },
+    error: { label: 'SYNC ERROR', cls: 'bg-rose-500/15 text-rose-300 border-rose-500/30' }
+  }[syncState] || { label: 'LIVE SYNC', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' };
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 pb-28 font-sans relative">
       {bgImage && (
@@ -1432,8 +1549,8 @@ export default function App() {
         </div>
       )}
 
-      <header className="bg-slate-900/90 backdrop-blur-md border-b border-slate-800/90 sticky top-0 z-20 px-4 py-2.5 flex items-center justify-between shadow-md">
-        <div className="flex items-center gap-3">
+      <header className="bg-slate-900/90 backdrop-blur-md border-b border-slate-800/90 sticky top-0 z-20 px-4 py-2.5 flex items-center justify-between shadow-md gap-2">
+        <div className="flex items-center gap-3 min-w-0">
           <label className="relative cursor-pointer group shrink-0" title="Logo එක වෙනස් කරන්න">
             {shopLogo ? (
               <img
@@ -1455,15 +1572,19 @@ export default function App() {
             />
           </label>
 
-          <div>
-            <h1 className="text-base font-bold text-emerald-400 leading-tight">{shopName}</h1>
-            <p className="text-[11px] text-slate-400">Dhalugama • Kelaniya • Jude Place</p>
+          <div className="min-w-0">
+            <h1 className="text-base font-bold text-emerald-400 leading-tight truncate">{shopName}</h1>
+            <p className="text-[11px] text-slate-400 truncate">Dhalugama • Kelaniya • Jude Place</p>
           </div>
         </div>
 
-        <span className="text-[10px] bg-emerald-500/10 text-emerald-400 px-2.5 py-1 rounded-full border border-emerald-500/20 font-semibold shrink-0">
-          5:30 AM - 9:00 PM
-        </span>
+        <div className="flex flex-col items-end gap-1 shrink-0">
+          <span className={`text-[9px] px-2 py-0.5 rounded-full border font-bold flex items-center gap-1 ${syncBadge.cls}`}>
+            <Cloud className="w-2.5 h-2.5" />
+            {syncBadge.label}
+          </span>
+          <span className="text-[9px] text-slate-400 font-medium">5:30 AM - 9:00 PM</span>
+        </div>
       </header>
 
       {statusMsg && (
@@ -2289,6 +2410,50 @@ export default function App() {
 
         {activeTab === 'settings' && (
           <div className="space-y-4">
+            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-emerald-500/35 space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-bold text-white flex items-center gap-2">
+                  <Cloud className="w-4 h-4 text-emerald-400" />
+                  Multi-Phone Live Cloud Sync
+                </h2>
+                <span className={`text-[10px] px-2 py-0.5 rounded-full border font-bold ${syncBadge.cls}`}>
+                  {syncBadge.label}
+                </span>
+              </div>
+              <p className="text-xs text-slate-400">
+                හැම phone එකකම එකම <b>Sync Room Code</b> එක තියෙනකල් Staff සහ Daily Roster දත්ත හැම phone එකකම එකවර update වෙනවා.
+              </p>
+
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={syncRoomInput}
+                  onChange={(e) => setSyncRoomInput(e.target.value)}
+                  placeholder="shop-roster-main"
+                  className="flex-1 bg-slate-800 text-white text-xs font-mono px-3 py-2 rounded-lg border border-slate-700"
+                />
+                <button
+                  type="button"
+                  onClick={handleApplySyncRoom}
+                  className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3.5 py-2 rounded-lg text-xs"
+                >
+                  Connect
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  pushStateToCloud();
+                  showToast('Cloud වෙත Force Sync කළා!');
+                }}
+                className="w-full bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-bold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                Force Sync Now
+              </button>
+            </div>
+
             <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
               <h2 className="text-base font-bold text-white flex items-center gap-2">
                 <Download className="w-4 h-4 text-emerald-400" />
@@ -2332,7 +2497,10 @@ export default function App() {
                 <input
                   type="text"
                   value={shopName}
-                  onChange={(e) => setShopName(e.target.value)}
+                  onChange={(e) => {
+                    setShopName(e.target.value);
+                    pushStateToCloud({ shopName: e.target.value });
+                  }}
                   placeholder="Shop Name"
                   className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
                 />
@@ -2385,7 +2553,10 @@ export default function App() {
                   <button
                     key={poster.id}
                     type="button"
-                    onClick={() => setSelectedPosterId(poster.id)}
+                    onClick={() => {
+                      setSelectedPosterId(poster.id);
+                      pushStateToCloud({ selectedPosterId: poster.id });
+                    }}
                     className={`py-2 px-2.5 rounded-lg text-xs font-bold border text-left transition-all ${
                       selectedPosterId === poster.id
                         ? 'bg-slate-800 text-white border-emerald-400'
@@ -2505,5 +2676,4 @@ export default function App() {
     </div>
   );
 }
-
 
