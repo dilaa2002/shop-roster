@@ -299,6 +299,30 @@ export default function App() {
     setLoginError('');
   };
 
+  const pushStateToCloud = async (overrides = {}) => {
+    const cleanRoom = (overrides.roomId || syncRoomId || 'shop-roster-main').trim();
+    if (!cleanRoom) return;
+
+    const payload = {
+      shopName: overrides.shopName !== undefined ? overrides.shopName : shopName,
+      selectedPosterId: overrides.selectedPosterId !== undefined ? overrides.selectedPosterId : selectedPosterId,
+      adminPassword: overrides.adminPassword !== undefined ? overrides.adminPassword : adminPassword,
+      viewerPassword: overrides.viewerPassword !== undefined ? overrides.viewerPassword : viewerPassword,
+      staffList: overrides.staffList !== undefined ? overrides.staffList : staffList,
+      rosterData: overrides.rosterData !== undefined ? overrides.rosterData : rosterData,
+      updatedAt: Date.now()
+    };
+
+    try {
+      setSyncState('syncing');
+      await setDoc(doc(db, 'rosters', cleanRoom), payload, { merge: true });
+      setSyncState('live');
+    } catch (err) {
+      console.error('Firebase sync write error:', err);
+      setSyncState('error');
+    }
+  };
+
   const handleSavePasswords = () => {
     const nextAdmin = newAdminPassInput.trim() || adminPassword;
     const nextViewer = newViewerPassInput.trim() || viewerPassword;
@@ -318,29 +342,11 @@ export default function App() {
     localStorage.setItem('shop_viewer_password', nextViewer);
     setNewAdminPassInput('');
     setNewViewerPassInput('');
-    showToast('Admin & Viewer Passwords Update වුණා!');
-  };
-
-  const pushStateToCloud = async (overrides = {}) => {
-    const cleanRoom = (overrides.roomId || syncRoomId || 'shop-roster-main').trim();
-    if (!cleanRoom) return;
-
-    const payload = {
-      shopName: overrides.shopName !== undefined ? overrides.shopName : shopName,
-      selectedPosterId: overrides.selectedPosterId !== undefined ? overrides.selectedPosterId : selectedPosterId,
-      staffList: overrides.staffList !== undefined ? overrides.staffList : staffList,
-      rosterData: overrides.rosterData !== undefined ? overrides.rosterData : rosterData,
-      updatedAt: Date.now()
-    };
-
-    try {
-      setSyncState('syncing');
-      await setDoc(doc(db, 'rosters', cleanRoom), payload, { merge: true });
-      setSyncState('live');
-    } catch (err) {
-      console.error('Firebase sync write error:', err);
-      setSyncState('error');
-    }
+    pushStateToCloud({
+      adminPassword: nextAdmin,
+      viewerPassword: nextViewer
+    });
+    showToast('Admin & Viewer Passwords Update & Sync වුණා!');
   };
 
   useEffect(() => {
@@ -365,6 +371,14 @@ export default function App() {
           if (typeof data.selectedPosterId === 'string') {
             setSelectedPosterId(data.selectedPosterId);
             localStorage.setItem('shop_selected_poster', data.selectedPosterId);
+          }
+          if (typeof data.adminPassword === 'string' && data.adminPassword.trim()) {
+            setAdminPassword(data.adminPassword);
+            localStorage.setItem('shop_admin_password', data.adminPassword);
+          }
+          if (typeof data.viewerPassword === 'string' && data.viewerPassword.trim()) {
+            setViewerPassword(data.viewerPassword);
+            localStorage.setItem('shop_viewer_password', data.viewerPassword);
           }
           if (Array.isArray(data.staffList)) {
             setStaffList(data.staffList);
@@ -1116,7 +1130,7 @@ export default function App() {
 
     return canvas;
   };
-    const renderAllPosterPreviews = async () => {
+  const renderAllPosterPreviews = async () => {
     setIsRenderingThumbs(true);
     try {
       const nextThumbs = {};
@@ -1680,7 +1694,7 @@ export default function App() {
 
           <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-[11px] text-slate-400 space-y-1">
             <p>• <span className="text-emerald-300 font-semibold">Admin</span> (Default: <span className="font-mono">1234</span>): Edit, Staff, Reports & Settings</p>
-            <p>• <span className="text-sky-300 font-semibold">Viewer</span> (Default: <span className="font-mono">0000</span>): Roster & Report View Only</p>
+            <p>• <span className="text-sky-300 font-semibold">Viewer</span> (Default: <span className="font-mono">0000</span>): Roster & Report View Only (Hours Hidden)</p>
           </div>
         </div>
       </div>
@@ -2055,13 +2069,17 @@ export default function App() {
                       <div className="text-right shrink-0">
                         {shift.isOff ? (
                           <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-400">OFF DAY</span>
-                        ) : (
+                        ) : isAdmin ? (
                           <div className="space-y-0.5">
                             <div className="text-sm font-bold text-emerald-400">මුළු: {formatHours(stats.total)}</div>
                             {stats.otHours > 0 && (
                               <div className="text-[10px] font-semibold text-amber-300">OT: {formatHours(stats.otHours)}</div>
                             )}
                           </div>
+                        ) : (
+                          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300">
+                            ACTIVE
+                          </span>
                         )}
                       </div>
                     </div>
@@ -2227,7 +2245,9 @@ export default function App() {
               </div>
 
               <p className="text-[11px] text-emerald-300/90">
-                {isAdmin ? 'Admin View' : 'Viewer Read-Only View'} • OT threshold: {NORMAL_WORK_HOURS}h/day.
+                {isAdmin
+                  ? `Admin View • OT threshold: ${NORMAL_WORK_HOURS}h/day.`
+                  : 'Viewer Read-Only View • Total & OT Hours Hidden.'}
               </p>
             </div>
 
@@ -2258,14 +2278,18 @@ export default function App() {
                       <p className="text-[11px] text-slate-400">OFF දවස්</p>
                       <p className="text-sm font-bold text-rose-400 mt-0.5">{individualDetail.offDays} Days</p>
                     </div>
-                    <div className="bg-slate-950/75 p-2.5 rounded-lg">
-                      <p className="text-[11px] text-slate-400">මාසික මුළු පැය</p>
-                      <p className="text-sm font-bold text-emerald-400 mt-0.5">{formatHours(individualDetail.totalHours)}</p>
-                    </div>
-                    <div className="bg-slate-950/75 p-2.5 rounded-lg">
-                      <p className="text-[11px] text-slate-400">අතිරේක පැය (OT)</p>
-                      <p className="text-sm font-bold text-amber-300 mt-0.5">{formatHours(individualDetail.totalOtHours)}</p>
-                    </div>
+                    {isAdmin && (
+                      <>
+                        <div className="bg-slate-950/75 p-2.5 rounded-lg">
+                          <p className="text-[11px] text-slate-400">මාසික මුළු පැය</p>
+                          <p className="text-sm font-bold text-emerald-400 mt-0.5">{formatHours(individualDetail.totalHours)}</p>
+                        </div>
+                        <div className="bg-slate-950/75 p-2.5 rounded-lg">
+                          <p className="text-[11px] text-slate-400">අතිරේක පැය (OT)</p>
+                          <p className="text-sm font-bold text-amber-300 mt-0.5">{formatHours(individualDetail.totalOtHours)}</p>
+                        </div>
+                      </>
+                    )}
                   </div>
 
                   {isAdmin && (
@@ -2327,7 +2351,7 @@ export default function App() {
                           <div className="text-right shrink-0">
                             {log.isOff ? (
                               <span className="text-xs font-bold text-rose-400">OFF</span>
-                            ) : (
+                            ) : isAdmin ? (
                               <>
                                 <div className="text-xs font-bold text-emerald-400">{formatHours(log.total)}</div>
                                 {log.otHours > 0 && (
@@ -2336,6 +2360,8 @@ export default function App() {
                                   </div>
                                 )}
                               </>
+                            ) : (
+                              <span className="text-[11px] font-semibold text-emerald-300">WORKED</span>
                             )}
                           </div>
                         </div>
@@ -2376,14 +2402,18 @@ export default function App() {
                         <p className="text-[11px] text-slate-400">OFF දවස්</p>
                         <p className="text-sm font-bold text-rose-400 mt-0.5">{item.offDays} Days</p>
                       </div>
-                      <div className="bg-slate-950/70 p-2.5 rounded-lg">
-                        <p className="text-[11px] text-slate-400">මාසික මුළු පැය</p>
-                        <p className="text-sm font-bold text-emerald-400 mt-0.5">{formatHours(item.totalHours)}</p>
-                      </div>
-                      <div className="bg-slate-950/70 p-2.5 rounded-lg">
-                        <p className="text-[11px] text-slate-400">අතිරේක පැය (OT)</p>
-                        <p className="text-sm font-bold text-amber-300 mt-0.5">{formatHours(item.totalOtHours)}</p>
-                      </div>
+                      {isAdmin && (
+                        <>
+                          <div className="bg-slate-950/70 p-2.5 rounded-lg">
+                            <p className="text-[11px] text-slate-400">මාසික මුළු පැය</p>
+                            <p className="text-sm font-bold text-emerald-400 mt-0.5">{formatHours(item.totalHours)}</p>
+                          </div>
+                          <div className="bg-slate-950/70 p-2.5 rounded-lg">
+                            <p className="text-[11px] text-slate-400">අතිරේක පැය (OT)</p>
+                            <p className="text-sm font-bold text-amber-300 mt-0.5">{formatHours(item.totalOtHours)}</p>
+                          </div>
+                        </>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -2662,7 +2692,7 @@ export default function App() {
                 </span>
               </div>
               <p className="text-xs text-slate-400">
-                හැම phone එකකම එකම <b>Sync Room Code</b> එක තියෙනකල් Staff සහ Daily Roster දත්ත හැම phone එකකම එකවර update වෙනවා.
+                හැම phone එකකම එකම <b>Sync Room Code</b> එක තියෙනකල් Staff, Daily Roster සහ Passwords හැම phone එකකම එකවර update වෙනවා.
               </p>
 
               <div className="flex gap-2">
@@ -2919,5 +2949,4 @@ export default function App() {
     </div>
   );
 }
-
 
