@@ -37,6 +37,19 @@ const BRANCHES = ['Dhalugama', 'Kelaniya', 'Jude Place'];
 const ROLES = ['Supervisor', 'Cashier', 'Staff', 'Training'];
 const NORMAL_WORK_HOURS = 8;
 
+const VECTOR_POSTERS = [
+  { id: 'emerald_pro', label: '01. Emerald Pro', bgStart: '#040907', bgMid: '#071b14', bgEnd: '#030706', accent: '#10b981' },
+  { id: 'noir_gold', label: '02. Noir Gold', bgStart: '#070604', bgMid: '#1d1607', bgEnd: '#050402', accent: '#f59e0b' },
+  { id: 'carbon_grid', label: '03. Carbon Grid', bgStart: '#05070c', bgMid: '#0c1526', bgEnd: '#04060a', accent: '#38bdf8' },
+  { id: 'royal_violet', label: '04. Royal Violet', bgStart: '#07050c', bgMid: '#180d2b', bgEnd: '#040308', accent: '#a855f7' },
+  { id: 'crimson_edge', label: '05. Crimson Edge', bgStart: '#0a0406', bgMid: '#240911', bgEnd: '#050203', accent: '#f43f5e' },
+  { id: 'midnight_wave', label: '06. Midnight Wave', bgStart: '#04080e', bgMid: '#091e2e', bgEnd: '#03060a', accent: '#2dd4bf' },
+  { id: 'copper_dark', label: '07. Copper Dark', bgStart: '#090504', bgMid: '#24120b', bgEnd: '#050302', accent: '#fb923c' },
+  { id: 'steel_hex', label: '08. Steel Hex', bgStart: '#06080b', bgMid: '#121822', bgEnd: '#040507', accent: '#94a3b8' },
+  { id: 'shadow_rose', label: '09. Shadow Rose', bgStart: '#090408', bgMid: '#220b1a', bgEnd: '#050204', accent: '#ec4899' },
+  { id: 'forest_matrix', label: '10. Forest Matrix', bgStart: '#040905', bgMid: '#0a1f10', bgEnd: '#020603', accent: '#4ade80' }
+];
+
 const TRANSLATIONS = {
   en: {
     loginPrompt: 'Enter Admin or Viewer password to continue',
@@ -520,6 +533,7 @@ function Time12Picker({ label, value24, onChange24 }) {
     </div>
   );
 }
+
 export default function App() {
   const [appLang, setAppLang] = useState(() => {
     const saved = localStorage.getItem('shop_app_lang');
@@ -1494,6 +1508,7 @@ export default function App() {
 
     return canvas;
   };
+
   const renderAllPosterPreviews = async () => {
     setIsRenderingThumbs(true);
     try {
@@ -2315,6 +2330,7 @@ export default function App() {
           </div>
         </div>
       )}
+
       <main className="p-4 max-w-lg mx-auto relative z-10">
         {activeTab === 'roster' && (
           <div className="space-y-4">
@@ -2780,9 +2796,10 @@ export default function App() {
                 ))}
               </div>
             )}
-          </div> 
+          </div>
         )}
-                {activeTab === 'staff' && (
+
+        {activeTab === 'staff' && (
           <div className="space-y-4">
             {isAdmin && (
               <form onSubmit={handleAddStaff} className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
@@ -3339,5 +3356,3 @@ export default function App() {
     </div>
   );
 }
-
-
