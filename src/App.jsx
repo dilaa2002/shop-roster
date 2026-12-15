@@ -2315,4 +2315,1029 @@ export default function App() {
           </div>
         </div>
       )}
+      <main className="p-4 max-w-lg mx-auto relative z-10">
+        {activeTab === 'roster' && (
+          <div className="space-y-4">
+            <div className="bg-slate-900/85 backdrop-blur-md p-3.5 rounded-xl border border-slate-800/80 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-sm font-medium text-slate-300 flex items-center gap-2 shrink-0">
+                  <Calendar className="w-4 h-4 text-emerald-400" />
+                  {t('dateLabel')}
+                </label>
+                <input
+                  type="date"
+                  value={selectedDate}
+                  onChange={(e) => setSelectedDate(e.target.value)}
+                  className="bg-slate-800 text-white text-sm px-3 py-1.5 rounded-lg border border-slate-700 focus:outline-none focus:border-emerald-500"
+                />
+              </div>
+
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={copyPreviousDayRoster}
+                  className="w-full bg-slate-800/90 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-semibold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  {t('copyPrevDay')} ({getPreviousDateStr(selectedDate)})
+                </button>
+              )}
+
+              <div className="flex gap-1.5 overflow-x-auto pb-1">
+                {['All', ...BRANCHES].map(b => (
+                  <button
+                    key={b}
+                    onClick={() => setBranchFilter(b)}
+                    className={`text-xs px-3 py-1.5 rounded-lg font-medium whitespace-nowrap transition-all ${
+                      branchFilter === b
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-slate-800/90 text-slate-400 hover:bg-slate-700'
+                    }`}
+                  >
+                    {b}
+                  </button>
+                ))}
+              </div>
+
+              {isAdmin && (
+                <>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openPosterPicker('download')}
+                      className="bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 font-bold py-2.5 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all"
+                    >
+                      <Download className="w-4 h-4" />
+                      {t('save10Posters')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openPosterPicker('whatsapp')}
+                      className="bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 font-bold py-2.5 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 shadow-lg transition-all"
+                    >
+                      <Share2 className="w-4 h-4" />
+                      {t('wa10Posters')}
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={copyRosterWhatsAppText}
+                      className="bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all"
+                    >
+                      <Copy className="w-3.5 h-3.5 text-emerald-400" />
+                      {t('copyWaText')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={shareRosterWhatsAppText}
+                      className="bg-emerald-950/80 hover:bg-emerald-900/80 text-emerald-300 border border-emerald-500/30 font-semibold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5" />
+                      {t('sendWaText')}
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {filteredStaff.length === 0 ? (
+              <div className="text-center py-10 text-slate-400 text-sm bg-slate-900/70 backdrop-blur-md rounded-xl p-4">
+                {t('noBranchStaff')}{isAdmin ? t('addStaffHint') : ''}
+              </div>
+            ) : (
+              filteredStaff.map(staff => {
+                const shift = getShift(staff);
+                const stats = getDailyStats(shift);
+                const isSplitBranch = !shift.isOff && shift.s1Branch !== shift.s2Branch && (shift.s2In || shift.s2Out);
+
+                return (
+                  <div key={staff.id} className={`bg-slate-900/85 backdrop-blur-md rounded-xl border p-4 transition-all ${shift.isOff ? 'border-rose-900/50 opacity-80' : 'border-slate-800/80'}`}>
+                    <div className="flex justify-between items-start mb-2.5 gap-2">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <StaffAvatar staff={staff} size="md" />
+                        <div className="min-w-0">
+                          <h3 className="font-bold text-base text-white truncate">{staff.name}</h3>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-xs text-emerald-300 font-medium">{staff.role}</span>
+                            {isSplitBranch && (
+                              <span className="text-[10px] bg-amber-500/15 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/30">
+                                {shift.s1Branch} → {shift.s2Branch}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        {shift.isOff ? (
+                          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-400">{t('offDay')}</span>
+                        ) : isAdmin ? (
+                          <div className="space-y-0.5">
+                            <div className="text-sm font-bold text-emerald-400">{t('totalPrefix')} {formatHours(stats.total)}</div>
+                            {stats.otHours > 0 && (
+                              <div className="text-[10px] font-semibold text-amber-300">{t('otPrefix')} {formatHours(stats.otHours)}</div>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300">
+                            {t('activeBadge')}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {isAdmin ? (
+                      <>
+                        <div className="flex gap-1.5 mb-3 overflow-x-auto pb-1">
+                          <button
+                            onClick={() => applyPreset(staff, 'full')}
+                            className="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-md border border-slate-700 whitespace-nowrap"
+                          >
+                            {t('fullShiftBtn')}
+                          </button>
+                          <button
+                            onClick={() => applyPreset(staff, 'split3')}
+                            className="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-md border border-slate-700 whitespace-nowrap"
+                          >
+                            {t('splitShiftBtn')}
+                          </button>
+                          <button
+                            onClick={() => applyPreset(staff, 'off')}
+                            className="text-[11px] bg-rose-950/70 hover:bg-rose-900/70 text-rose-300 px-2.5 py-1 rounded-md border border-rose-800/50 whitespace-nowrap"
+                          >
+                            {t('markOffBtn')}
+                          </button>
+                        </div>
+
+                        {!shift.isOff && (
+                          <div className="space-y-2.5">
+                            <div className="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800/80 space-y-2">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[11px] text-slate-300 font-medium">{t('session1Title')}</span>
+                                <div className="flex items-center gap-1">
+                                  <MapPin className="w-3 h-3 text-emerald-400" />
+                                  <select
+                                    value={shift.s1Branch}
+                                    onChange={(e) => updateShift(staff, 's1Branch', e.target.value)}
+                                    className="bg-slate-800 text-emerald-300 text-[11px] font-semibold px-2 py-1 rounded border border-slate-700 focus:outline-none"
+                                  >
+                                    {BRANCHES.map(b => (
+                                      <option key={b} value={b}>{b}</option>
+                                    ))}
+                                  </select>
+                                </div>
+                              </div>
+
+                              <div className="grid grid-cols-1 gap-2">
+                                <Time12Picker
+                                  label={t('shiftOnLabel')}
+                                  value24={shift.s1In}
+                                  onChange24={(val) => updateShift(staff, 's1In', val)}
+                                />
+                                <Time12Picker
+                                  label={t('shiftOffLabel')}
+                                  value24={shift.s1Out}
+                                  onChange24={(val) => updateShift(staff, 's1Out', val)}
+                                />
+                              </div>
+                            </div>
+
+                            <div className="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800/80 space-y-2">
+                              <div className="flex justify-between items-center gap-2 flex-wrap">
+                                <span className="text-[11px] text-slate-300 font-medium flex items-center gap-1">
+                                  <Coffee className="w-3 h-3 text-amber-400" />
+                                  {t('session2Title')}
+                                </span>
+
+                                <div className="flex items-center gap-2">
+                                  {stats.breakHours > 0 && (
+                                    <span className="text-[10px] text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded">
+                                      {t('breakPrefix')} {formatHours(stats.breakHours)}
+                                    </span>
+                                  )}
+                                  <div className="flex items-center gap-1">
+                                    <MapPin className="w-3 h-3 text-emerald-400" />
+                                    <select
+                                      value={shift.s2Branch}
+                                      onChange={(e) => updateShift(staff, 's2Branch', e.target.value)}
+                                      className="bg-slate-800 text-emerald-300 text-[11px] font-semibold px-2 py-1 rounded border border-slate-700 focus:outline-none"
+                                    >
+                                      {BRANCHES.map(b => (
+                                        <option key={b} value={b}>{b}</option>
+                                      ))}
+                                    </select>
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="grid grid-cols-1 gap-2">
+                                <Time12Picker
+                                  label={t('reStartLabel')}
+                                  value24={shift.s2In}
+                                  onChange24={(val) => updateShift(staff, 's2In', val)}
+                                />
+                                <Time12Picker
+                                  label={t('finalOffLabel')}
+                                  value24={shift.s2Out}
+                                  onChange24={(val) => updateShift(staff, 's2Out', val)}
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <div className="bg-slate-950/65 p-2.5 rounded-lg border border-slate-800/80 text-xs space-y-1">
+                        {shift.isOff ? (
+                          <p className="text-rose-400 font-semibold">{t('offDay')} ({shift.s1Branch})</p>
+                        ) : (
+                          <>
+                            {shift.s1In && shift.s1Out && (
+                              <p className="text-slate-200">
+                                Session 1 ({shift.s1Branch}): <span className="font-semibold text-emerald-300">{formatTime12h(shift.s1In)} - {formatTime12h(shift.s1Out)}</span>
+                              </p>
+                            )}
+                            {shift.s2In && shift.s2Out && (
+                              <p className="text-slate-200">
+                                Session 2 ({shift.s2Branch}): <span className="font-semibold text-amber-300">{formatTime12h(shift.s2In)} - {formatTime12h(shift.s2Out)}</span>
+                              </p>
+                            )}
+                            {!shift.s1In && !shift.s1Out && !shift.s2In && !shift.s2Out && (
+                              <p className="text-slate-400">{t('notAssigned')} ({shift.s1Branch})</p>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        )}
+
+        {activeTab === 'report' && (
+          <div className="space-y-4">
+            <div className="bg-slate-900/85 backdrop-blur-md p-3.5 rounded-xl border border-slate-800/80 space-y-3">
+              <div className="flex items-center justify-between">
+                <label className="text-sm font-medium text-slate-300">{t('selectMonthLabel')}</label>
+                <input
+                  type="month"
+                  value={selectedMonth}
+                  onChange={(e) => setSelectedMonth(e.target.value)}
+                  className="bg-slate-800 text-white text-sm px-3 py-1.5 rounded-lg border border-slate-700"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs text-slate-400 flex items-center gap-1.5 mb-1">
+                  <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
+                  {t('individualReportLabel')}
+                </label>
+                <select
+                  value={reportStaffId}
+                  onChange={(e) => setReportStaffId(e.target.value)}
+                  className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700 focus:outline-none focus:border-emerald-500"
+                >
+                  <option value="all">{t('allStaffOption')}</option>
+                  {sortStaffByPriority(staffList).map(s => (
+                    <option key={s.id} value={s.id}>{s.name} — {s.role}</option>
+                  ))}
+                </select>
+              </div>
+
+              <p className="text-[11px] text-emerald-300/90">
+                {isAdmin ? t('adminReportNote') : t('viewerReportNote')}
+              </p>
+            </div>
+
+            {individualDetail ? (
+              <div className="space-y-3">
+                <div className="bg-slate-900/90 backdrop-blur-md p-4 rounded-xl border border-emerald-500/40 space-y-3">
+                  <div className="flex justify-between items-center pb-2.5 border-b border-slate-800 gap-2">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <StaffAvatar staff={individualDetail} size="lg" />
+                      <div className="min-w-0">
+                        <h3 className="font-bold text-base text-white truncate">{individualDetail.name}</h3>
+                        <p className="text-xs text-slate-400 truncate">
+                          {individualDetail.role} • <span className="text-emerald-400">{individualDetail.defaultBranch}</span>
+                        </p>
+                      </div>
+                    </div>
+                    <span className="bg-emerald-500/15 text-emerald-300 text-xs font-bold px-2.5 py-1 rounded-full shrink-0">
+                      {selectedMonth}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 text-center">
+                    <div className="bg-slate-950/75 p-2.5 rounded-lg">
+                      <p className="text-[11px] text-slate-400">{t('workedDays')}</p>
+                      <p className="text-sm font-bold text-white mt-0.5">{individualDetail.daysWorked} Days</p>
+                    </div>
+                    <div className="bg-slate-950/75 p-2.5 rounded-lg">
+                      <p className="text-[11px] text-slate-400">{t('offDays')}</p>
+                      <p className="text-sm font-bold text-rose-400 mt-0.5">{individualDetail.offDays} Days</p>
+                    </div>
+                    {isAdmin && (
+                      <>
+                        <div className="bg-slate-950/75 p-2.5 rounded-lg">
+                          <p className="text-[11px] text-slate-400">{t('monthlyTotalHours')}</p>
+                          <p className="text-sm font-bold text-emerald-400 mt-0.5">{formatHours(individualDetail.totalHours)}</p>
+                        </div>
+                        <div className="bg-slate-950/75 p-2.5 rounded-lg">
+                          <p className="text-[11px] text-slate-400">{t('overtimeHours')}</p>
+                          <p className="text-sm font-bold text-amber-300 mt-0.5">{formatHours(individualDetail.totalOtHours)}</p>
+                        </div>
+                      </>
+                    )}
+                  </div>
+
+                  {isAdmin && (
+                    <div className="grid grid-cols-2 gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => copyIndividualReportText(individualDetail)}
+                        className="bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-bold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5"
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                        {t('copyReportBtn')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => downloadIndividualReportPng(individualDetail)}
+                        className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        {t('savePngBtn')}
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-2.5">
+                  <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wide">
+                    {t('dayByDayLog')} ({individualDetail.dayLogs.length})
+                  </h4>
+
+                  {individualDetail.dayLogs.length === 0 ? (
+                    <p className="text-xs text-slate-400 py-4 text-center">
+                      {t('noMonthRecords')}
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {individualDetail.dayLogs.map(log => (
+                        <div
+                          key={log.date}
+                          className="bg-slate-950/75 p-3 rounded-lg border border-slate-800/90 flex justify-between items-start gap-2"
+                        >
+                          <div className="space-y-1 min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-xs font-bold text-white">{log.date}</span>
+                              <span className="text-[10px] bg-slate-800 text-emerald-300 px-2 py-0.5 rounded">
+                                {log.branchText}
+                              </span>
+                            </div>
+                            {log.isOff ? (
+                              <span className="text-xs font-semibold text-rose-400">{t('offDay')}</span>
+                            ) : (
+                              <div className="space-y-0.5">
+                                {log.sessions.map((s, i) => (
+                                  <p key={i} className="text-[11px] text-slate-300">{s}</p>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="text-right shrink-0">
+                            {log.isOff ? (
+                              <span className="text-xs font-bold text-rose-400">OFF</span>
+                            ) : isAdmin ? (
+                              <>
+                                <div className="text-xs font-bold text-emerald-400">{formatHours(log.total)}</div>
+                                {log.otHours > 0 && (
+                                  <div className="text-[10px] font-semibold text-amber-300">
+                                    +{formatHours(log.otHours)} OT
+                                  </div>
+                                )}
+                              </>
+                            ) : (
+                              <span className="text-[11px] font-semibold text-emerald-300">{t('workedBadge')}</span>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {getMonthlyReport().map(item => (
+                  <div key={item.id} className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80">
+                    <div className="flex justify-between items-center mb-3 pb-2 border-b border-slate-800 gap-2">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <StaffAvatar staff={item} size="md" />
+                        <div className="min-w-0">
+                          <h3 className="font-bold text-white truncate">{item.name}</h3>
+                          <p className="text-xs text-slate-400 truncate">
+                            {item.role} • <span className="text-emerald-400">{item.defaultBranch}</span>
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setReportStaffId(item.id)}
+                        className="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-[11px] font-bold px-2.5 py-1 rounded-lg shrink-0"
+                      >
+                        {t('viewDetailsBtn')}
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 text-center">
+                      <div className="bg-slate-950/70 p-2.5 rounded-lg">
+                        <p className="text-[11px] text-slate-400">{t('workedDays')}</p>
+                        <p className="text-sm font-bold text-white mt-0.5">{item.daysWorked} Days</p>
+                      </div>
+                      <div className="bg-slate-950/70 p-2.5 rounded-lg">
+                        <p className="text-[11px] text-slate-400">{t('offDays')}</p>
+                        <p className="text-sm font-bold text-rose-400 mt-0.5">{item.offDays} Days</p>
+                      </div>
+                      {isAdmin && (
+                        <>
+                          <div className="bg-slate-950/70 p-2.5 rounded-lg">
+                            <p className="text-[11px] text-slate-400">{t('monthlyTotalHours')}</p>
+                            <p className="text-sm font-bold text-emerald-400 mt-0.5">{formatHours(item.totalHours)}</p>
+                          </div>
+                          <div className="bg-slate-950/70 p-2.5 rounded-lg">
+                            <p className="text-[11px] text-slate-400">{t('overtimeHours')}</p>
+                            <p className="text-sm font-bold text-amber-300 mt-0.5">{formatHours(item.totalOtHours)}</p>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div> 
+        )}
+                {activeTab === 'staff' && (
+          <div className="space-y-4">
+            {isAdmin && (
+              <form onSubmit={handleAddStaff} className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
+                <h2 className="text-sm font-bold text-white">{t('addStaffTitle')}</h2>
+
+                <div className="flex items-center gap-3 pt-1">
+                  <label className="relative cursor-pointer shrink-0" title={t('roundPhotoTitle')}>
+                    {newStaffPhoto ? (
+                      <img
+                        src={newStaffPhoto}
+                        alt="New Staff"
+                        className="w-14 h-14 rounded-full object-cover border-2 border-emerald-500 shadow"
+                      />
+                    ) : (
+                      <div className="w-14 h-14 rounded-full bg-slate-800 border-2 border-dashed border-emerald-500/50 flex flex-col items-center justify-center text-emerald-400">
+                        <Camera className="w-5 h-5" />
+                        <span className="text-[8px] font-bold mt-0.5">PHOTO</span>
+                      </div>
+                    )}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleNewStaffPhoto}
+                      className="hidden"
+                    />
+                  </label>
+
+                  <div className="flex-1">
+                    <p className="text-xs font-medium text-slate-200">{t('roundPhotoTitle')}</p>
+                    <p className="text-[11px] text-slate-400">{t('roundPhotoDesc')}</p>
+                    {newStaffPhoto && (
+                      <button
+                        type="button"
+                        onClick={() => setNewStaffPhoto('')}
+                        className="text-[11px] text-rose-400 mt-0.5 underline"
+                      >
+                        {t('removePhoto')}
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <input
+                  type="text"
+                  placeholder={t('staffNamePlaceholder')}
+                  value={newStaffName}
+                  onChange={(e) => setNewStaffName(e.target.value)}
+                  className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
+                  required
+                />
+
+                <div>
+                  <label className="text-xs text-slate-400 block mb-1">{t('roleLabel')}</label>
+                  <select
+                    value={newStaffRole}
+                    onChange={(e) => setNewStaffRole(e.target.value)}
+                    className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
+                  >
+                    {ROLES.map(r => (
+                      <option key={r} value={r}>{r}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-xs text-slate-400 block mb-1">{t('defaultBranchLabel')}</label>
+                  <select
+                    value={newStaffBranch}
+                    onChange={(e) => setNewStaffBranch(e.target.value)}
+                    className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
+                  >
+                    {BRANCHES.map(b => (
+                      <option key={b} value={b}>{b}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2 rounded-lg text-sm flex items-center justify-center gap-1.5"
+                >
+                  <Plus className="w-4 h-4" /> {t('addStaffBtn')}
+                </button>
+              </form>
+            )}
+
+            <div className="space-y-2.5">
+              {sortStaffByPriority(staffList).map(staff => {
+                const isEditing = isAdmin && editingStaffId === staff.id;
+
+                if (isEditing) {
+                  return (
+                    <div key={staff.id} className="bg-slate-900/95 backdrop-blur-md p-4 rounded-xl border border-emerald-500/50 space-y-3 shadow-lg">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-emerald-400 uppercase">{t('editStaffTitle')}</span>
+                        <button
+                          type="button"
+                          onClick={() => setEditingStaffId(null)}
+                          className="text-slate-400 hover:text-white text-xs flex items-center gap-1"
+                        >
+                          <X className="w-4 h-4" /> {t('cancelBtn')}
+                        </button>
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        <label className="relative cursor-pointer shrink-0" title={t('tapPhotoHint')}>
+                          {editPhoto ? (
+                            <img
+                              src={editPhoto}
+                              alt={editName}
+                              className="w-14 h-14 rounded-full object-cover border-2 border-emerald-500"
+                            />
+                          ) : (
+                            <div className="w-14 h-14 rounded-full bg-slate-800 border-2 border-dashed border-emerald-500/50 flex flex-col items-center justify-center text-emerald-400">
+                              <Camera className="w-5 h-5" />
+                              <span className="text-[8px] font-bold mt-0.5">PHOTO</span>
+                            </div>
+                          )}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handleEditStaffPhoto}
+                            className="hidden"
+                          />
+                        </label>
+                        <div className="flex-1 space-y-1">
+                          <p className="text-xs text-slate-300">{t('tapPhotoHint')}</p>
+                          {editPhoto && (
+                            <button
+                              type="button"
+                              onClick={() => setEditPhoto('')}
+                              className="text-[11px] text-rose-400 underline"
+                            >
+                              {t('removePhoto')}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="text-[11px] text-slate-400 block mb-1">{t('nameLabel')}</label>
+                        <input
+                          type="text"
+                          value={editName}
+                          onChange={(e) => setEditName(e.target.value)}
+                          className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="text-[11px] text-slate-400 block mb-1">{t('roleLabel')}</label>
+                          <select
+                            value={editRole}
+                            onChange={(e) => setEditRole(e.target.value)}
+                            className="w-full bg-slate-800 text-white text-xs px-2.5 py-2 rounded-lg border border-slate-700"
+                          >
+                            {ROLES.map(r => (
+                              <option key={r} value={r}>{r}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="text-[11px] text-slate-400 block mb-1">{t('branchLabel')}</label>
+                          <select
+                            value={editBranch}
+                            onChange={(e) => setEditBranch(e.target.value)}
+                            className="w-full bg-slate-800 text-white text-xs px-2.5 py-2 rounded-lg border border-slate-700"
+                          >
+                            {BRANCHES.map(b => (
+                              <option key={b} value={b}>{b}</option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => saveEditStaff(staff.id)}
+                        className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 rounded-lg text-xs flex items-center justify-center gap-1.5"
+                      >
+                        <Check className="w-4 h-4" /> {t('saveChangesBtn')}
+                      </button>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div key={staff.id} className="bg-slate-900/85 backdrop-blur-md p-3.5 rounded-xl border border-slate-800/80 flex justify-between items-center gap-2">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <StaffAvatar staff={staff} size="md" />
+                      <div className="min-w-0">
+                        <h4 className="font-semibold text-sm text-white truncate">{staff.name}</h4>
+                        <p className="text-xs text-slate-400 truncate">
+                          <span className="text-emerald-300 font-medium">{staff.role}</span> • <span className="text-emerald-400">{staff.defaultBranch}</span>
+                        </p>
+                      </div>
+                    </div>
+                    {isAdmin && (
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => startEditStaff(staff)}
+                          className="text-emerald-400 hover:bg-emerald-500/10 p-2 rounded-lg"
+                          title={t('editStaffTitle')}
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteStaff(staff.id)}
+                          className="text-rose-400 hover:bg-rose-500/10 p-2 rounded-lg"
+                          title={t('removeBtn')}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'settings' && isAdmin && (
+          <div className="space-y-4">
+            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-emerald-500/35 space-y-3">
+              <h2 className="text-base font-bold text-white flex items-center gap-2">
+                <Languages className="w-4 h-4 text-emerald-400" />
+                {t('languageTitle')}
+              </h2>
+              <p className="text-xs text-slate-400">
+                {t('languageDesc')}
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { code: 'si', label: 'සිංහල' },
+                  { code: 'ta', label: 'தமிழ்' },
+                  { code: 'en', label: 'English' }
+                ].map(item => (
+                  <button
+                    key={item.code}
+                    type="button"
+                    onClick={() => handleLanguageChange(item.code)}
+                    className={`py-2 px-3 rounded-lg text-xs font-bold border transition-all ${
+                      appLang === item.code
+                        ? 'bg-emerald-600 text-white border-emerald-400 shadow'
+                        : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
+              <h2 className="text-base font-bold text-white flex items-center gap-2">
+                <Lock className="w-4 h-4 text-emerald-400" />
+                {t('passwordsTitle')}
+              </h2>
+              <p className="text-xs text-slate-400">
+                {t('passwordsDesc')}
+              </p>
+              <input
+                type="password"
+                value={newAdminPassInput}
+                onChange={(e) => setNewAdminPassInput(e.target.value)}
+                placeholder={t('newAdminPlaceholder')}
+                className="w-full bg-slate-800 text-white text-xs px-3 py-2 rounded-lg border border-slate-700"
+              />
+              <input
+                type="password"
+                value={newViewerPassInput}
+                onChange={(e) => setNewViewerPassInput(e.target.value)}
+                placeholder={t('newViewerPlaceholder')}
+                className="w-full bg-slate-800 text-white text-xs px-3 py-2 rounded-lg border border-slate-700"
+              />
+              <button
+                type="button"
+                onClick={handleSavePasswords}
+                className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 px-3 rounded-lg text-xs"
+              >
+                {t('savePasswordsBtn')}
+              </button>
+            </div>
+
+            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-emerald-500/35 space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-bold text-white flex items-center gap-2">
+                  <Cloud className="w-4 h-4 text-emerald-400" />
+                  {t('cloudSyncTitle')}
+                </h2>
+                <span className={`text-[10px] px-2 py-0.5 rounded-full border font-bold ${syncBadge.cls}`}>
+                  {syncBadge.label}
+                </span>
+              </div>
+              <p className="text-xs text-slate-400">
+                {t('cloudSyncDesc')}
+              </p>
+
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={syncRoomInput}
+                  onChange={(e) => setSyncRoomInput(e.target.value)}
+                  placeholder="shop-roster-main"
+                  className="flex-1 bg-slate-800 text-white text-xs font-mono px-3 py-2 rounded-lg border border-slate-700"
+                />
+                <button
+                  type="button"
+                  onClick={handleApplySyncRoom}
+                  className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3.5 py-2 rounded-lg text-xs"
+                >
+                  {t('connectBtn')}
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  pushStateToCloud();
+                  showToast(t('toastForceSynced'));
+                }}
+                className="w-full bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-bold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                {t('forceSyncBtn')}
+              </button>
+            </div>
+
+            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
+              <h2 className="text-base font-bold text-white flex items-center gap-2">
+                <Download className="w-4 h-4 text-emerald-400" />
+                {t('backupTitle')}
+              </h2>
+              <p className="text-xs text-slate-400">
+                {t('backupDesc')}
+              </p>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={handleExportBackup}
+                  className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5"
+                >
+                  <Download className="w-4 h-4" />
+                  {t('exportBackupBtn')}
+                </button>
+
+                <label className="bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-bold py-2.5 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+                  <Upload className="w-4 h-4" />
+                  {t('importBackupBtn')}
+                  <input
+                    type="file"
+                    accept="application/json,.json"
+                    onChange={handleImportBackup}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
+              <h2 className="text-base font-bold text-white flex items-center gap-2">
+                <Store className="w-4 h-4 text-emerald-400" />
+                {t('shopIdentityTitle')}
+              </h2>
+
+              <div>
+                <label className="text-xs text-slate-400 block mb-1">{t('shopNameLabel')}</label>
+                <input
+                  type="text"
+                  value={shopName}
+                  onChange={(e) => {
+                    setShopName(e.target.value);
+                    pushStateToCloud({ shopName: e.target.value });
+                  }}
+                  placeholder="Shop Name"
+                  className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
+                />
+              </div>
+
+              <div className="flex items-center gap-3 pt-1">
+                {shopLogo ? (
+                  <img
+                    src={shopLogo}
+                    alt="Preview"
+                    className="w-14 h-14 rounded-xl object-cover border border-emerald-500/50 shrink-0"
+                  />
+                ) : (
+                  <div className="w-14 h-14 rounded-xl bg-slate-800 border border-dashed border-slate-600 flex items-center justify-center text-slate-500 shrink-0">
+                    <Store className="w-6 h-6" />
+                  </div>
+                )}
+
+                <div className="flex-1 flex gap-2">
+                  <label className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 px-3 rounded-lg text-xs text-center cursor-pointer flex items-center justify-center gap-1.5">
+                    <ImageIcon className="w-4 h-4" />
+                    {shopLogo ? t('changeLogoBtn') : t('uploadLogoBtn')}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleLogoUpload}
+                      className="hidden"
+                    />
+                  </label>
+
+                  {shopLogo && (
+                    <button
+                      onClick={removeShopLogo}
+                      className="bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 border border-rose-500/30 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
+              <h2 className="text-base font-bold text-white flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-emerald-400" />
+                {t('posterStylesTitle')}
+              </h2>
+              <div className="grid grid-cols-2 gap-2">
+                {VECTOR_POSTERS.map(poster => (
+                  <button
+                    key={poster.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedPosterId(poster.id);
+                      pushStateToCloud({ selectedPosterId: poster.id });
+                    }}
+                    className={`py-2 px-2.5 rounded-lg text-xs font-bold border text-left transition-all ${
+                      selectedPosterId === poster.id
+                        ? 'bg-slate-800 text-white border-emerald-400'
+                        : 'bg-slate-950/70 text-slate-300 border-slate-800'
+                    }`}
+                  >
+                    {poster.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
+              <h2 className="text-base font-bold text-white flex items-center gap-2">
+                <ImageIcon className="w-4 h-4 text-emerald-400" />
+                {t('bgPhotoTitle')}
+              </h2>
+              <p className="text-xs text-slate-400">
+                {t('bgPhotoDesc')}
+              </p>
+
+              <div className="flex gap-2">
+                <label className="flex-1 bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 font-semibold py-2.5 px-3 rounded-lg text-xs text-center cursor-pointer flex items-center justify-center gap-1.5">
+                  <ImageIcon className="w-4 h-4" />
+                  {bgImage ? t('changeBgBtn') : t('chooseBgBtn')}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleBgUpload}
+                    className="hidden"
+                  />
+                </label>
+
+                {bgImage && (
+                  <button
+                    onClick={removeBgImage}
+                    className="bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 border border-rose-500/30 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1"
+                  >
+                    <X className="w-4 h-4" /> {t('removeBtn')}
+                  </button>
+                )}
+              </div>
+
+              {bgImage && (
+                <div className="pt-2 space-y-1.5">
+                  <div className="flex justify-between text-xs text-slate-300">
+                    <span>{t('bgDarknessLabel')}</span>
+                    <span className="font-bold text-emerald-400">{bgOverlay}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="20"
+                    max="95"
+                    value={bgOverlay}
+                    onChange={(e) => setBgOverlay(Number(e.target.value))}
+                    className="w-full accent-emerald-500"
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="bg-gradient-to-br from-slate-900/90 to-slate-800/90 backdrop-blur-md p-5 rounded-xl border border-emerald-500/30 text-center space-y-2 shadow-lg">
+              <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-emerald-500/10 text-emerald-400 mb-1">
+                <Code2 className="w-5 h-5" />
+              </div>
+              <p className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">{t('developedByLabel')}</p>
+              <h3 className="text-base font-bold text-white tracking-wide">RUMESH DILSHAN EKANAYAKE</h3>
+              <div className="pt-1">
+                <a
+                  href="tel:0701418815"
+                  className="inline-flex items-center gap-2 bg-slate-950/80 hover:bg-slate-950 text-emerald-400 font-semibold text-sm px-4 py-2 rounded-full border border-slate-700"
+                >
+                  <Phone className="w-4 h-4" />
+                  0701418815
+                </a>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <footer className="mt-8 pt-4 border-t border-slate-800/80 text-center text-[11px] text-slate-400 space-y-0.5">
+          <p>{t('developedByLabel')} <span className="text-slate-200 font-semibold">RUMESH DILSHAN EKANAYAKE</span></p>
+          <p>{t('contactLabel')} <a href="tel:0701418815" className="text-emerald-400 font-medium">0701418815</a></p>
+        </footer>
+      </main>
+
+      <nav className="fixed bottom-0 left-0 right-0 bg-slate-900/90 backdrop-blur-md border-t border-slate-800/80 flex justify-around py-2 z-20">
+        <button
+          onClick={() => setActiveTab('roster')}
+          className={`flex flex-col items-center gap-1 px-3 py-1 rounded-lg ${activeTab === 'roster' ? 'text-emerald-400' : 'text-slate-400'}`}
+        >
+          <Clock className="w-5 h-5" />
+          <span className="text-[10px] font-medium">{t('navRoster')}</span>
+        </button>
+        <button
+          onClick={() => setActiveTab('report')}
+          className={`flex flex-col items-center gap-1 px-3 py-1 rounded-lg ${activeTab === 'report' ? 'text-emerald-400' : 'text-slate-400'}`}
+        >
+          <BarChart3 className="w-5 h-5" />
+          <span className="text-[10px] font-medium">{t('navReport')}</span>
+        </button>
+        <button
+          onClick={() => setActiveTab('staff')}
+          className={`flex flex-col items-center gap-1 px-3 py-1 rounded-lg ${activeTab === 'staff' ? 'text-emerald-400' : 'text-slate-400'}`}
+        >
+          <Users className="w-5 h-5" />
+          <span className="text-[10px] font-medium">{t('navStaff')}</span>
+        </button>
+        {isAdmin && (
+          <button
+            onClick={() => setActiveTab('settings')}
+            className={`flex flex-col items-center gap-1 px-3 py-1 rounded-lg ${activeTab === 'settings' ? 'text-emerald-400' : 'text-slate-400'}`}
+          >
+            <Settings className="w-5 h-5" />
+            <span className="text-[10px] font-medium">{t('navSettings')}</span>
+          </button>
+        )}
+      </nav>
+    </div>
+  );
+}
+
 
