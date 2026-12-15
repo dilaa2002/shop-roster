@@ -27,7 +27,8 @@ import {
   UserCheck,
   Cloud,
   RefreshCw,
-  Lock
+  Lock,
+  Languages
 } from 'lucide-react';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { db } from './firebase';
@@ -36,18 +37,365 @@ const BRANCHES = ['Dhalugama', 'Kelaniya', 'Jude Place'];
 const ROLES = ['Supervisor', 'Cashier', 'Staff', 'Training'];
 const NORMAL_WORK_HOURS = 8;
 
-const VECTOR_POSTERS = [
-  { id: 'obsidian_emerald', label: '01. Obsidian Emerald', accent: '#10b981', bgStart: '#020406', bgMid: '#04120d', bgEnd: '#010203' },
-  { id: 'carbon_grid', label: '02. Carbon Grid', accent: '#38bdf8', bgStart: '#020305', bgMid: '#050e1a', bgEnd: '#010203' },
-  { id: 'noir_gold', label: '03. Noir Gold', accent: '#f59e0b', bgStart: '#040302', bgMid: '#120c04', bgEnd: '#020201' },
-  { id: 'royal_violet', label: '04. Royal Violet', accent: '#a78bfa', bgStart: '#030206', bgMid: '#0e071c', bgEnd: '#020104' },
-  { id: 'crimson_pulse', label: '05. Crimson Pulse', accent: '#fb7185', bgStart: '#050203', bgMid: '#17060b', bgEnd: '#020102' },
-  { id: 'cyan_circuit', label: '06. Cyan Circuit', accent: '#22d3ee', bgStart: '#020405', bgMid: '#04151a', bgEnd: '#010203' },
-  { id: 'midnight_wave', label: '07. Midnight Wave', accent: '#60a5fa', bgStart: '#020306', bgMid: '#060c1f', bgEnd: '#010204' },
-  { id: 'shadow_rose', label: '08. Shadow Rose', accent: '#f472b6', bgStart: '#050204', bgMid: '#170712', bgEnd: '#020102' },
-  { id: 'steel_hex', label: '09. Steel Hex', accent: '#94a3b8', bgStart: '#030405', bgMid: '#0c1015', bgEnd: '#010202' },
-  { id: 'dark_aurora', label: '10. Dark Aurora', accent: '#4ade80', bgStart: '#020403', bgMid: '#06160e', bgEnd: '#010202' }
-];
+const TRANSLATIONS = {
+  en: {
+    loginPrompt: 'Enter Admin or Viewer password to continue',
+    passwordLabel: 'Password',
+    passwordPlaceholder: 'Enter password',
+    loginBtn: 'Login',
+    wrongPassword: 'Incorrect password. Please try again.',
+    adminRule: 'Admin (Default: 1234): Edit, Staff, Reports & Settings',
+    viewerRule: 'Viewer (Default: 0000): Roster & Report View Only (Hours Hidden)',
+    adminBadge: 'ADMIN',
+    viewerBadge: 'VIEW ONLY',
+    lockBtn: 'Lock',
+    liveSync: 'LIVE SYNC',
+    syncing: 'SYNCING...',
+    connecting: 'CONNECTING',
+    syncError: 'SYNC ERROR',
+    navRoster: 'Daily Roster',
+    navReport: 'Monthly Report',
+    navStaff: 'Staff',
+    navSettings: 'Settings',
+    dateLabel: 'Date:',
+    copyPrevDay: 'Copy Previous Day',
+    save10Posters: '10 Posters (Save)',
+    wa10Posters: '10 Posters (WA)',
+    copyWaText: 'Copy WA Text',
+    sendWaText: 'Send WA Text',
+    noBranchStaff: 'No staff assigned to this branch.',
+    addStaffHint: ' Add staff in the Staff tab.',
+    offDay: 'OFF DAY',
+    totalPrefix: 'Total:',
+    otPrefix: 'OT:',
+    activeBadge: 'ACTIVE',
+    fullShiftBtn: 'Full (5:30 AM - 9:00 PM)',
+    splitShiftBtn: '3h Break Shift',
+    markOffBtn: 'Mark Off',
+    session1Title: 'Session 1 (Morning)',
+    shiftOnLabel: 'Shift On (In)',
+    shiftOffLabel: 'Shift Off (Out)',
+    session2Title: 'Session 2 (After Break)',
+    breakPrefix: 'Break:',
+    reStartLabel: 'Re-Start (In)',
+    finalOffLabel: 'Final Off (Out)',
+    notAssigned: 'Shift Not Assigned',
+    selectMonthLabel: 'Select Month:',
+    individualReportLabel: 'Select Staff (Individual Monthly Report):',
+    allStaffOption: 'All Staff',
+    adminReportNote: 'Admin View • OT threshold: 8h/day.',
+    viewerReportNote: 'Viewer Read-Only View • Total & OT Hours Hidden.',
+    workedDays: 'Worked Days',
+    offDays: 'OFF Days',
+    monthlyTotalHours: 'Monthly Total Hours',
+    overtimeHours: 'Overtime (OT)',
+    copyReportBtn: 'Copy Report',
+    savePngBtn: 'Save PNG',
+    dayByDayLog: 'Day-by-Day Log',
+    noMonthRecords: 'No shift records found for this staff member in this month.',
+    workedBadge: 'WORKED',
+    viewDetailsBtn: 'View Details',
+    addStaffTitle: 'Add New Staff Member',
+    roundPhotoTitle: 'Round Staff Photo',
+    roundPhotoDesc: 'Optional profile avatar for staff.',
+    removePhoto: 'Remove Photo',
+    staffNamePlaceholder: 'Staff Name (e.g. Kasun)',
+    roleLabel: 'Role:',
+    defaultBranchLabel: 'Default Branch:',
+    addStaffBtn: 'Add Staff',
+    editStaffTitle: 'Edit Staff Details',
+    cancelBtn: 'Cancel',
+    tapPhotoHint: 'Tap avatar to change photo',
+    nameLabel: 'Name:',
+    branchLabel: 'Branch:',
+    saveChangesBtn: 'Save Changes',
+    languageTitle: 'App Language',
+    languageDesc: 'Switch between Sinhala, Tamil, and English.',
+    passwordsTitle: 'Admin & Viewer Passwords',
+    passwordsDesc: 'Set separate passwords for Admin (Edit) and Viewer (View Only) (Default Admin: 1234, Default Viewer: 0000).',
+    newAdminPlaceholder: 'New Admin Password (min 4 chars)',
+    newViewerPlaceholder: 'New Viewer Password (min 4 chars)',
+    savePasswordsBtn: 'Save Passwords',
+    cloudSyncTitle: 'Multi-Phone Live Cloud Sync',
+    cloudSyncDesc: 'Devices using the same Sync Room Code stay synced in real time across staff, rosters, and passwords.',
+    connectBtn: 'Connect',
+    forceSyncBtn: 'Force Sync Now',
+    backupTitle: 'Backup & Restore Data',
+    backupDesc: 'Export a JSON backup file or restore data on another device.',
+    exportBackupBtn: 'Export Backup',
+    importBackupBtn: 'Import Backup',
+    shopIdentityTitle: 'Shop Logo & Name',
+    shopNameLabel: 'Shop Name:',
+    changeLogoBtn: 'Change Logo',
+    uploadLogoBtn: 'Upload Logo',
+    posterStylesTitle: 'Default Black Vector Poster (10 Styles)',
+    bgPhotoTitle: 'App Background Photo (Wallpaper)',
+    bgPhotoDesc: 'Choose a background image from your device.',
+    changeBgBtn: 'Change Background',
+    chooseBgBtn: 'Choose Background',
+    removeBtn: 'Remove',
+    bgDarknessLabel: 'Background Darkness:',
+    developedByLabel: 'Developed By',
+    contactLabel: 'Contact:',
+    toastLangChanged: 'App language updated.',
+    toastAdminLogin: 'Admin login successful (Full Edit)',
+    toastViewerLogin: 'Viewer login successful (View Only)',
+    toastPassSaved: 'Admin & Viewer passwords updated and synced.',
+    toastRoomConnected: 'Connected to Sync Room:',
+    toastStaffUpdated: 'Staff details updated and synced.',
+    toastLogoUpdated: 'Shop logo updated.',
+    toastLogoRemoved: 'Shop logo removed.',
+    toastBgUpdated: 'Background image updated.',
+    toastWaCopied: 'WhatsApp text copied.',
+    toastPosterSaved: 'Poster saved. Attach it in WhatsApp.',
+    toastPosterDownloaded: 'Roster poster downloaded.',
+    toastShareOpened: 'Share menu opened.',
+    toastReportCopied: 'Monthly report copied.',
+    toastReportPngDownloaded: 'Report PNG downloaded.',
+    toastBackupExported: 'Backup file downloaded.',
+    toastBackupImported: 'Backup restored and synced.',
+    toastStaffAdded: 'Staff member added and synced.',
+    toastForceSynced: 'Force synced to cloud.'
+  },
+  si: {
+    loginPrompt: 'ඉදිරියට යාමට Admin හෝ Viewer password එක ඇතුළත් කරන්න',
+    passwordLabel: 'මුරපදය (Password)',
+    passwordPlaceholder: 'Password එක ඇතුළත් කරන්න',
+    loginBtn: 'ඇතුළු වන්න',
+    wrongPassword: 'Password එක වැරදියි. නැවත උත්සාහ කරන්න.',
+    adminRule: 'Admin (Default: 1234): Edit, Staff, Reports & Settings',
+    viewerRule: 'Viewer (Default: 0000): Roster & Report View Only (Hours Hidden)',
+    adminBadge: 'ADMIN',
+    viewerBadge: 'VIEW ONLY',
+    lockBtn: 'Lock',
+    liveSync: 'LIVE SYNC',
+    syncing: 'SYNCING...',
+    connecting: 'CONNECTING',
+    syncError: 'SYNC ERROR',
+    navRoster: 'Daily Roster',
+    navReport: 'Monthly Report',
+    navStaff: 'Staff',
+    navSettings: 'Settings',
+    dateLabel: 'දිනය:',
+    copyPrevDay: 'ඊයේ Roster එක Copy කරන්න',
+    save10Posters: '10 Posters (Save)',
+    wa10Posters: '10 Posters (WA)',
+    copyWaText: 'Copy WA Text',
+    sendWaText: 'Send WA Text',
+    noBranchStaff: 'මෙම Branch එකට සේවකයන් නොමැත.',
+    addStaffHint: ' "Staff" ටැබ් එකෙන් සේවකයන් ඇතුළත් කරන්න.',
+    offDay: 'OFF DAY',
+    totalPrefix: 'මුළු:',
+    otPrefix: 'OT:',
+    activeBadge: 'ACTIVE',
+    fullShiftBtn: 'Full (5:30 AM - 9:00 PM)',
+    splitShiftBtn: '3h Break Shift',
+    markOffBtn: 'Mark Off',
+    session1Title: 'Session 1 (උදේ වරුව)',
+    shiftOnLabel: 'Shift On (In)',
+    shiftOffLabel: 'Shift Off (Out)',
+    session2Title: 'Session 2 (Break පසු)',
+    breakPrefix: 'Break:',
+    reStartLabel: 'Re-Start (In)',
+    finalOffLabel: 'Final Off (Out)',
+    notAssigned: 'Shift Not Assigned',
+    selectMonthLabel: 'මාසය තෝරන්න:',
+    individualReportLabel: 'සේවකයා තෝරන්න (වෙනම Monthly Report):',
+    allStaffOption: 'All Staff',
+    adminReportNote: 'Admin View • OT threshold: 8h/day.',
+    viewerReportNote: 'Viewer Read-Only View • Total & OT Hours Hidden.',
+    workedDays: 'වැඩ කළ දවස්',
+    offDays: 'OFF දවස්',
+    monthlyTotalHours: 'මාසික මුළු පැය',
+    overtimeHours: 'අතිරේක පැය (OT)',
+    copyReportBtn: 'Copy Report',
+    savePngBtn: 'Save PNG',
+    dayByDayLog: 'දිනෙන් දින විස්තරය',
+    noMonthRecords: 'මෙම මාසය සඳහා Shift දත්ත හමු නොවුණි.',
+    workedBadge: 'WORKED',
+    viewDetailsBtn: 'වෙනම බලන්න',
+    addStaffTitle: 'අලුත් සේවකයෙක් ඇතුළත් කරන්න',
+    roundPhotoTitle: 'Round Staff Photo',
+    roundPhotoDesc: 'නම ළඟින් පෙන්වීමට Photo එකක් තෝරන්න.',
+    removePhoto: 'Photo ඉවත් කරන්න',
+    staffNamePlaceholder: 'සේවකයාගේ නම (උදා: Kasun)',
+    roleLabel: 'තනතුර (Role):',
+    defaultBranchLabel: 'ප්‍රධාන Branch එක:',
+    addStaffBtn: 'Add Staff',
+    editStaffTitle: 'Edit Staff Details',
+    cancelBtn: 'Cancel',
+    tapPhotoHint: 'Photo වෙනස් කිරීමට රවුම ඔබන්න',
+    nameLabel: 'නම:',
+    branchLabel: 'Branch:',
+    saveChangesBtn: 'Save Changes',
+    languageTitle: 'භාෂාව (App Language)',
+    languageDesc: 'සිංහල, දෙමළ සහ ඉංග්‍රීසි භාෂා අතර මාරු වන්න.',
+    passwordsTitle: 'Admin & Viewer Passwords',
+    passwordsDesc: 'Admin සහ Viewer සඳහා වෙනම passwords සකසන්න (Default Admin: 1234, Default Viewer: 0000).',
+    newAdminPlaceholder: 'New Admin Password (min 4 chars)',
+    newViewerPlaceholder: 'New Viewer Password (min 4 chars)',
+    savePasswordsBtn: 'Save Passwords',
+    cloudSyncTitle: 'Multi-Phone Live Cloud Sync',
+    cloudSyncDesc: 'එකම Sync Room Code එක ඇති devices අතර Staff, Roster සහ Passwords live sync වේ.',
+    connectBtn: 'Connect',
+    forceSyncBtn: 'Force Sync Now',
+    backupTitle: 'Backup & Restore Data',
+    backupDesc: 'JSON backup file එකක් ලෙස save කර වෙනත් device එකකට restore කරන්න.',
+    exportBackupBtn: 'Export Backup',
+    importBackupBtn: 'Import Backup',
+    shopIdentityTitle: 'Shop Logo & Name',
+    shopNameLabel: 'Shop එකේ නම:',
+    changeLogoBtn: 'Logo වෙනස් කරන්න',
+    uploadLogoBtn: 'Logo Photo දාන්න',
+    posterStylesTitle: 'Default Black Vector Poster (10 Styles)',
+    bgPhotoTitle: 'App Background Photo (Wallpaper)',
+    bgPhotoDesc: 'ඔබගේ device එකෙන් background photo එකක් තෝරන්න.',
+    changeBgBtn: 'Background වෙනස් කරන්න',
+    chooseBgBtn: 'Background Photo තෝරන්න',
+    removeBtn: 'Remove',
+    bgDarknessLabel: 'Background අඳුරු ගතිය:',
+    developedByLabel: 'Developed By',
+    contactLabel: 'Contact:',
+    toastLangChanged: 'භාෂාව වෙනස් කරන ලදී.',
+    toastAdminLogin: 'Admin Login සාර්ථකයි!',
+    toastViewerLogin: 'Viewer Login සාර්ථකයි!',
+    toastPassSaved: 'Passwords Update & Sync වුණා!',
+    toastRoomConnected: 'Sync Room වෙත සම්බන්ධ වුණා:',
+    toastStaffUpdated: 'Staff Details Update & Sync වුණා!',
+    toastLogoUpdated: 'Logo එක Update වුණා!',
+    toastLogoRemoved: 'Logo එක ඉවත් කළා.',
+    toastBgUpdated: 'Background Photo එක Update වුණා!',
+    toastWaCopied: 'WhatsApp Text Copy වුණා!',
+    toastPosterSaved: 'Photo එක Save වුණා! WhatsApp එකෙන් Attach කරන්න.',
+    toastPosterDownloaded: 'Roster Photo එක Download වුණා!',
+    toastShareOpened: 'WhatsApp / Share menu එක open වුණා!',
+    toastReportCopied: 'Monthly Report Copy වුණා!',
+    toastReportPngDownloaded: 'Report PNG Download වුණා!',
+    toastBackupExported: 'Backup File එක Download වුණා!',
+    toastBackupImported: 'Backup Data Restore & Sync වුණා!',
+    toastStaffAdded: 'සේවකයා Add & Sync කළා!',
+    toastForceSynced: 'Cloud වෙත Force Sync කළා!'
+  },
+  ta: {
+    loginPrompt: 'தொடர Admin அல்லது Viewer கடவுச்சொல்லை உள்ளிடவும்',
+    passwordLabel: 'கடவுச்சொல் (Password)',
+    passwordPlaceholder: 'கடவுச்சொல்லை உள்ளிடவும்',
+    loginBtn: 'உள்நுழைக',
+    wrongPassword: 'தவறான கடவுச்சொல். மீண்டும் முயற்சிக்கவும்.',
+    adminRule: 'Admin (Default: 1234): Edit, Staff, Reports & Settings',
+    viewerRule: 'Viewer (Default: 0000): Roster & Report View Only (Hours Hidden)',
+    adminBadge: 'ADMIN',
+    viewerBadge: 'VIEW ONLY',
+    lockBtn: 'Lock',
+    liveSync: 'LIVE SYNC',
+    syncing: 'SYNCING...',
+    connecting: 'CONNECTING',
+    syncError: 'SYNC ERROR',
+    navRoster: 'Daily Roster',
+    navReport: 'Monthly Report',
+    navStaff: 'Staff',
+    navSettings: 'Settings',
+    dateLabel: 'திகதி:',
+    copyPrevDay: 'முந்தைய நாள் Roster நகலெடு',
+    save10Posters: '10 Posters (Save)',
+    wa10Posters: '10 Posters (WA)',
+    copyWaText: 'Copy WA Text',
+    sendWaText: 'Send WA Text',
+    noBranchStaff: 'இந்த கிளைக்கு ஊழியர்கள் இல்லை.',
+    addStaffHint: ' Staff தாவலில் ஊழியர்களைச் சேர்க்கவும்.',
+    offDay: 'OFF DAY',
+    totalPrefix: 'மொத்தம்:',
+    otPrefix: 'OT:',
+    activeBadge: 'ACTIVE',
+    fullShiftBtn: 'Full (5:30 AM - 9:00 PM)',
+    splitShiftBtn: '3h Break Shift',
+    markOffBtn: 'Mark Off',
+    session1Title: 'Session 1 (காலை)',
+    shiftOnLabel: 'Shift On (In)',
+    shiftOffLabel: 'Shift Off (Out)',
+    session2Title: 'Session 2 (இடைவேளைக்கு பின்)',
+    breakPrefix: 'Break:',
+    reStartLabel: 'Re-Start (In)',
+    finalOffLabel: 'Final Off (Out)',
+    notAssigned: 'Shift Not Assigned',
+    selectMonthLabel: 'மாதத்தைத் தேர்ந்தெடுக்கவும்:',
+    individualReportLabel: 'ஊழியரைத் தேர்ந்தெடுக்கவும் (தனிப்பட்ட அறிக்கை):',
+    allStaffOption: 'All Staff',
+    adminReportNote: 'Admin View • OT threshold: 8h/day.',
+    viewerReportNote: 'Viewer Read-Only View • Total & OT Hours Hidden.',
+    workedDays: 'வேலை செய்த நாட்கள்',
+    offDays: 'OFF நாட்கள்',
+    monthlyTotalHours: 'மாதாந்திர மொத்த மணிநேரம்',
+    overtimeHours: 'மேலதிக நேரம் (OT)',
+    copyReportBtn: 'Copy Report',
+    savePngBtn: 'Save PNG',
+    dayByDayLog: 'நாள் வாரியான பதிவு',
+    noMonthRecords: 'இந்த மாதத்திற்கான Shift பதிவுகள் இல்லை.',
+    workedBadge: 'WORKED',
+    viewDetailsBtn: 'விவரம் காண்க',
+    addStaffTitle: 'புதிய ஊழியரைச் சேர்க்கவும்',
+    roundPhotoTitle: 'Round Staff Photo',
+    roundPhotoDesc: 'ஊழியரின் புகைப்படத்தைத் தேர்ந்தெடுக்கவும்.',
+    removePhoto: 'புகைப்படத்தை நீக்கு',
+    staffNamePlaceholder: 'ஊழியர் பெயர் (எ.கா: Kasun)',
+    roleLabel: 'பதவி (Role):',
+    defaultBranchLabel: 'முதன்மை கிளை:',
+    addStaffBtn: 'Add Staff',
+    editStaffTitle: 'Edit Staff Details',
+    cancelBtn: 'Cancel',
+    tapPhotoHint: 'புகைப்படத்தை மாற்ற வட்டத்தைத் தொடவும்',
+    nameLabel: 'பெயர்:',
+    branchLabel: 'கிளை:',
+    saveChangesBtn: 'Save Changes',
+    languageTitle: 'மொழி (App Language)',
+    languageDesc: 'சிங்களம், தமிழ் மற்றும் ஆங்கிலம் இடையே மாற்றவும்.',
+    passwordsTitle: 'Admin & Viewer Passwords',
+    passwordsDesc: 'Admin மற்றும் Viewer கடவுச்சொற்களை அமைக்கவும் (Default Admin: 1234, Default Viewer: 0000).',
+    newAdminPlaceholder: 'New Admin Password (min 4 chars)',
+    newViewerPlaceholder: 'New Viewer Password (min 4 chars)',
+    savePasswordsBtn: 'Save Passwords',
+    cloudSyncTitle: 'Multi-Phone Live Cloud Sync',
+    cloudSyncDesc: 'ஒரே Sync Room Code கொண்ட சாதனங்கள் நேரலையில் ஒத்திசைக்கப்படும்.',
+    connectBtn: 'Connect',
+    forceSyncBtn: 'Force Sync Now',
+    backupTitle: 'Backup & Restore Data',
+    backupDesc: 'JSON backup கோப்பை ஏற்றுமதி செய்யவும் அல்லது மீட்டமைக்கவும்.',
+    exportBackupBtn: 'Export Backup',
+    importBackupBtn: 'Import Backup',
+    shopIdentityTitle: 'Shop Logo & Name',
+    shopNameLabel: 'கடையின் பெயர்:',
+    changeLogoBtn: 'Logo மாற்றவும்',
+    uploadLogoBtn: 'Logo பதிவேற்றவும்',
+    posterStylesTitle: 'Default Black Vector Poster (10 Styles)',
+    bgPhotoTitle: 'App Background Photo (Wallpaper)',
+    bgPhotoDesc: 'உங்கள் சாதனத்திலிருந்து பின்னணிப் படத்தைத் தேர்ந்தெடுக்கவும்.',
+    changeBgBtn: 'Background மாற்றவும்',
+    chooseBgBtn: 'Background தேர்ந்தெடுக்கவும்',
+    removeBtn: 'Remove',
+    bgDarknessLabel: 'பின்னணி இருள் அளவு:',
+    developedByLabel: 'Developed By',
+    contactLabel: 'Contact:',
+    toastLangChanged: 'மொழி மாற்றப்பட்டது.',
+    toastAdminLogin: 'Admin உள்நுழைவு வெற்றிகரமானது!',
+    toastViewerLogin: 'Viewer உள்நுழைவு வெற்றிகரமானது!',
+    toastPassSaved: 'கடவுச்சொற்கள் புதுப்பிக்கப்பட்டு ஒத்திசைக்கப்பட்டன.',
+    toastRoomConnected: 'Sync Room உடன் இணைக்கப்பட்டது:',
+    toastStaffUpdated: 'ஊழியர் விவரம் புதுப்பிக்கப்பட்டது.',
+    toastLogoUpdated: 'Logo புதுப்பிக்கப்பட்டது.',
+    toastLogoRemoved: 'Logo நீக்கப்பட்டது.',
+    toastBgUpdated: 'பின்னணிப் படம் புதுப்பிக்கப்பட்டது.',
+    toastWaCopied: 'WhatsApp உரை நகலெடுக்கப்பட்டது.',
+    toastPosterSaved: 'படம் சேமிக்கப்பட்டது. WhatsApp இல் இணைக்கவும்.',
+    toastPosterDownloaded: 'Roster படம் பதிவிறக்கப்பட்டது.',
+    toastShareOpened: 'பகிர்வு மெனுவைத் திறந்தது.',
+    toastReportCopied: 'மாத அறிக்கை நகலெடுக்கப்பட்டது.',
+    toastReportPngDownloaded: 'அறிக்கை PNG பதிவிறக்கப்பட்டது.',
+    toastBackupExported: 'Backup கோப்பு பதிவிறக்கப்பட்டது.',
+    toastBackupImported: 'Backup மீட்டமைக்கப்பட்டது.',
+    toastStaffAdded: 'ஊழியர் சேர்க்கப்பட்டார்.',
+    toastForceSynced: 'Cloud உடன் ஒத்திசைக்கப்பட்டது.'
+  }
+};
 
 const parseTime24To12 = (time24 = '') => {
   if (!time24 || !time24.includes(':')) {
@@ -173,6 +521,13 @@ function Time12Picker({ label, value24, onChange24 }) {
   );
 }
 export default function App() {
+  const [appLang, setAppLang] = useState(() => {
+    const saved = localStorage.getItem('shop_app_lang');
+    return ['en', 'si', 'ta'].includes(saved) ? saved : 'en';
+  });
+
+  const t = (key) => TRANSLATIONS[appLang]?.[key] || TRANSLATIONS.en[key] || key;
+
   const [adminPassword, setAdminPassword] = useState(() => {
     return localStorage.getItem('shop_admin_password') || '1234';
   });
@@ -239,9 +594,9 @@ export default function App() {
     const oldSaved = localStorage.getItem('shop_staff_v2');
     if (oldSaved) return JSON.parse(oldSaved);
     return [
-      { id: '1', name: 'කමල් (Kamal)', role: 'Supervisor', defaultBranch: 'Dhalugama', photo: '' },
-      { id: '2', name: 'නිමල් (Nimal)', role: 'Cashier', defaultBranch: 'Kelaniya', photo: '' },
-      { id: '3', name: 'සුනිල් (Sunil)', role: 'Staff', defaultBranch: 'Jude Place', photo: '' }
+      { id: '1', name: 'Kamal', role: 'Supervisor', defaultBranch: 'Dhalugama', photo: '' },
+      { id: '2', name: 'Nimal', role: 'Cashier', defaultBranch: 'Kelaniya', photo: '' },
+      { id: '3', name: 'Sunil', role: 'Staff', defaultBranch: 'Jude Place', photo: '' }
     ];
   });
 
@@ -266,6 +621,15 @@ export default function App() {
     setTimeout(() => setStatusMsg(''), 3000);
   };
 
+  const handleLanguageChange = (langCode) => {
+    if (!['en', 'si', 'ta'].includes(langCode)) return;
+    setAppLang(langCode);
+    localStorage.setItem('shop_app_lang', langCode);
+    setTimeout(() => {
+      showToast(TRANSLATIONS[langCode].toastLangChanged);
+    }, 0);
+  };
+
   useEffect(() => {
     if (isViewer && activeTab === 'settings') {
       setActiveTab('roster');
@@ -279,16 +643,16 @@ export default function App() {
       sessionStorage.setItem('shop_user_role', 'admin');
       setPasswordInput('');
       setLoginError('');
-      showToast('Admin Login සාර්ථකයි! (Full Edit)');
+      showToast(t('toastAdminLogin'));
     } else if (passwordInput === viewerPassword) {
       setUserRole('viewer');
       sessionStorage.setItem('shop_user_role', 'viewer');
       setActiveTab('roster');
       setPasswordInput('');
       setLoginError('');
-      showToast('Viewer Login සාර්ථකයි! (View Only)');
+      showToast(t('toastViewerLogin'));
     } else {
-      setLoginError('Password එක වැරදියි. නැවත උත්සාහ කරන්න.');
+      setLoginError(t('wrongPassword'));
     }
   };
 
@@ -328,11 +692,11 @@ export default function App() {
     const nextViewer = newViewerPassInput.trim() || viewerPassword;
 
     if (nextAdmin.length < 4 || nextViewer.length < 4) {
-      alert('Admin සහ Viewer passwords දෙකම අවම අකුරු/ඉලක්කම් 4ක් විය යුතුයි.');
+      alert('Both Admin and Viewer passwords must be at least 4 characters.');
       return;
     }
     if (nextAdmin === nextViewer) {
-      alert('Admin Password එක සහ Viewer Password එක වෙනස් විය යුතුයි.');
+      alert('Admin password and Viewer password must be different.');
       return;
     }
 
@@ -346,7 +710,7 @@ export default function App() {
       adminPassword: nextAdmin,
       viewerPassword: nextViewer
     });
-    showToast('Admin & Viewer Passwords Update & Sync වුණා!');
+    showToast(t('toastPassSaved'));
   };
 
   useEffect(() => {
@@ -423,7 +787,7 @@ export default function App() {
     try {
       localStorage.setItem('shop_staff_v3', JSON.stringify(staffList));
     } catch (err) {
-      alert('Photos ගබඩා කිරීමට ඉඩ මදියි. කරුණාකර පොඩි Photos භාවිතා කරන්න.');
+      alert('Storage limit reached for photos. Please use smaller photos.');
     }
   }, [staffList]);
 
@@ -435,19 +799,19 @@ export default function App() {
     if (!isAdmin) return;
     const cleaned = syncRoomInput.trim().replace(/[^a-zA-Z0-9_-]/g, '-');
     if (!cleaned) {
-      alert('වලංගු Sync Room Code එකක් ඇතුළත් කරන්න.');
+      alert('Please enter a valid Sync Room Code.');
       return;
     }
     setSyncRoomInput(cleaned);
     setSyncRoomId(cleaned);
     localStorage.setItem('shop_sync_room', cleaned);
-    showToast(`Sync Room: ${cleaned} වෙත සම්බන්ධ වුණා!`);
+    showToast(`${t('toastRoomConnected')} ${cleaned}`);
   };
 
   const getRolePriority = (role = '') => {
     const r = role.toLowerCase();
-    if (r.includes('supervisor') || r.includes('සුපර්')) return 1;
-    if (r.includes('cashier') || r.includes('කැෂියර්')) return 2;
+    if (r.includes('supervisor')) return 1;
+    if (r.includes('cashier')) return 2;
     return 3;
   };
 
@@ -516,7 +880,7 @@ export default function App() {
   const saveEditStaff = (staffId) => {
     if (!isAdmin) return;
     if (!editName.trim()) {
-      alert('සේවකයාගේ නම ඇතුළත් කරන්න.');
+      alert('Please enter a staff name.');
       return;
     }
     const nextStaff = staffList.map(s =>
@@ -533,7 +897,7 @@ export default function App() {
     setStaffList(nextStaff);
     setEditingStaffId(null);
     pushStateToCloud({ staffList: nextStaff });
-    showToast('Staff Details Update & Sync වුණා!');
+    showToast(t('toastStaffUpdated'));
   };
 
   const StaffAvatar = ({ staff, size = 'md' }) => {
@@ -572,9 +936,9 @@ export default function App() {
       try {
         localStorage.setItem('shop_logo', logoDataUrl);
         setShopLogo(logoDataUrl);
-        showToast('Logo එක Update වුණා!');
+        showToast(t('toastLogoUpdated'));
       } catch (err) {
-        alert('Logo photo එක විශාල වැඩියි.');
+        alert('Logo image is too large.');
       }
     });
   };
@@ -583,7 +947,7 @@ export default function App() {
     if (!isAdmin) return;
     localStorage.removeItem('shop_logo');
     setShopLogo('');
-    showToast('Logo එක ඉවත් කළා.');
+    showToast(t('toastLogoRemoved'));
   };
 
   const handleBgUpload = (e) => {
@@ -594,9 +958,9 @@ export default function App() {
       try {
         localStorage.setItem('shop_bg_image', compressedDataUrl);
         setBgImage(compressedDataUrl);
-        showToast('Background Photo එක Update වුණා!');
+        showToast(t('toastBgUpdated'));
       } catch (err) {
-        alert('Photo එක විශාල වැඩියි. කරුණාකර වෙනත් Photo එකක් තෝරන්න.');
+        alert('Image is too large. Please choose another image.');
       }
     });
   };
@@ -682,7 +1046,7 @@ export default function App() {
     const prevDayRecords = rosterData[prevDate];
 
     if (!prevDayRecords || Object.keys(prevDayRecords).length === 0) {
-      alert(`කලින් දවසේ (${prevDate}) Roster දත්ත හමු නොවුණි.`);
+      alert(`No roster records found for ${prevDate}.`);
       return;
     }
 
@@ -711,7 +1075,7 @@ export default function App() {
 
     setRosterData(nextRoster);
     pushStateToCloud({ rosterData: nextRoster });
-    showToast(`${prevDate} Roster එක ${selectedDate} වෙත Copy & Sync කළා!`);
+    showToast(`${prevDate} -> ${selectedDate}`);
   };
 
   const applyPreset = (staff, type) => {
@@ -884,9 +1248,9 @@ export default function App() {
         document.execCommand('copy');
         document.body.removeChild(area);
       }
-      showToast('WhatsApp Text Copy වුණා! (Hours නැතුව)');
+      showToast(t('toastWaCopied'));
     } catch (err) {
-      alert('Copy කිරීමට නොහැකි විය.');
+      alert('Unable to copy text.');
     }
   };
 
@@ -1173,7 +1537,7 @@ export default function App() {
         link.click();
         setShowPosterPicker(false);
         setZoomedPosterId(null);
-        showToast('Roster Photo එක Download වුණා! (Hours නැතුව)');
+        showToast(t('toastPosterDownloaded'));
         return;
       }
 
@@ -1190,7 +1554,7 @@ export default function App() {
             });
             setShowPosterPicker(false);
             setZoomedPosterId(null);
-            showToast('WhatsApp / Share menu එක open වුණා!');
+            showToast(t('toastShareOpened'));
             return;
           } catch (err) {
             // fallback below
@@ -1208,7 +1572,7 @@ export default function App() {
         window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
         setShowPosterPicker(false);
         setZoomedPosterId(null);
-        showToast('Photo එක Save වුණා! WhatsApp එකෙන් Attach කරන්න.');
+        showToast(t('toastPosterSaved'));
       }, 'image/png');
     } finally {
       setIsExportingPoster(false);
@@ -1336,9 +1700,9 @@ export default function App() {
         document.execCommand('copy');
         document.body.removeChild(area);
       }
-      showToast(`${detail.name} ගේ Monthly Report Copy වුණා!`);
+      showToast(`${detail.name} - ${t('toastReportCopied')}`);
     } catch (err) {
-      alert('Copy කිරීමට නොහැකි විය.');
+      alert('Unable to copy report.');
     }
   };
 
@@ -1484,7 +1848,7 @@ export default function App() {
     link.download = `MonthlyReport-${safeName}-${selectedMonth}.png`;
     link.href = canvas.toDataURL('image/png');
     link.click();
-    showToast(`${detail.name} ගේ Report PNG Download වුණා!`);
+    showToast(`${detail.name} - ${t('toastReportPngDownloaded')}`);
   };
 
   const handleExportBackup = () => {
@@ -1509,7 +1873,7 @@ export default function App() {
     link.href = url;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast('Backup File එක Download වුණා!');
+    showToast(t('toastBackupExported'));
   };
 
   const handleImportBackup = (e) => {
@@ -1522,11 +1886,11 @@ export default function App() {
       try {
         const parsed = JSON.parse(event.target.result);
         if (!Array.isArray(parsed.staffList) || typeof parsed.rosterData !== 'object') {
-          alert('වලංගු Backup file එකක් නොවේ.');
+          alert('Invalid backup file.');
           return;
         }
 
-        if (!confirm('දැනට ඇති Staff සහ Roster දත්ත Backup එකේ දත්ත වලින් Replace කරන්නද?')) {
+        if (!confirm('Replace current staff and roster data with the backup file?')) {
           return;
         }
 
@@ -1570,9 +1934,9 @@ export default function App() {
           rosterData: parsed.rosterData
         });
 
-        showToast('Backup Data සාර්ථකව Restore & Sync වුණා!');
+        showToast(t('toastBackupImported'));
       } catch (err) {
-        alert('Backup file එක කියවීමේදී දෝෂයක් ඇති විය.');
+        alert('Error reading backup file.');
       } finally {
         e.target.value = '';
       }
@@ -1598,12 +1962,12 @@ export default function App() {
     setNewStaffRole('Staff');
     setNewStaffPhoto('');
     pushStateToCloud({ staffList: nextStaff });
-    showToast('සේවකයා Add & Sync කළා!');
+    showToast(t('toastStaffAdded'));
   };
 
   const handleDeleteStaff = (id) => {
     if (!isAdmin) return;
-    if (confirm('මෙම සේවකයා ඉවත් කරන්නද?')) {
+    if (confirm('Delete this staff member?')) {
       const nextStaff = staffList.filter(s => s.id !== id);
       setStaffList(nextStaff);
       if (editingStaffId === id) setEditingStaffId(null);
@@ -1636,11 +2000,11 @@ export default function App() {
     : null;
 
   const syncBadge = {
-    live: { label: 'LIVE SYNC', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
-    syncing: { label: 'SYNCING...', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
-    connecting: { label: 'CONNECTING', cls: 'bg-sky-500/15 text-sky-300 border-sky-500/30' },
-    error: { label: 'SYNC ERROR', cls: 'bg-rose-500/15 text-rose-300 border-rose-500/30' }
-  }[syncState] || { label: 'LIVE SYNC', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' };
+    live: { label: t('liveSync'), cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
+    syncing: { label: t('syncing'), cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
+    connecting: { label: t('connecting'), cls: 'bg-sky-500/15 text-sky-300 border-sky-500/30' },
+    error: { label: t('syncError'), cls: 'bg-rose-500/15 text-rose-300 border-rose-500/30' }
+  }[syncState] || { label: t('liveSync'), cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' };
 
   if (!isUnlocked) {
     return (
@@ -1660,13 +2024,13 @@ export default function App() {
             )}
             <h1 className="text-lg font-bold text-white">{shopName}</h1>
             <p className="text-xs text-slate-400">
-              Admin හෝ Viewer Password එක ඇතුළත් කර Login වන්න
+              {t('loginPrompt')}
             </p>
           </div>
 
           <form onSubmit={handleLoginSubmit} className="space-y-3">
             <div>
-              <label className="text-xs text-slate-300 block mb-1">Password</label>
+              <label className="text-xs text-slate-300 block mb-1">{t('passwordLabel')}</label>
               <input
                 type="password"
                 value={passwordInput}
@@ -1674,7 +2038,7 @@ export default function App() {
                   setPasswordInput(e.target.value);
                   if (loginError) setLoginError('');
                 }}
-                placeholder="Enter password"
+                placeholder={t('passwordPlaceholder')}
                 className="w-full bg-slate-800 text-white text-sm px-3.5 py-2.5 rounded-xl border border-slate-700 focus:outline-none focus:border-emerald-500"
                 required
               />
@@ -1688,13 +2052,13 @@ export default function App() {
               type="submit"
               className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition-all shadow-lg"
             >
-              Login
+              {t('loginBtn')}
             </button>
           </form>
 
           <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-[11px] text-slate-400 space-y-1">
-            <p>• <span className="text-emerald-300 font-semibold">Admin</span> (Default: <span className="font-mono">1234</span>): Edit, Staff, Reports & Settings</p>
-            <p>• <span className="text-sky-300 font-semibold">Viewer</span> (Default: <span className="font-mono">0000</span>): Roster & Report View Only (Hours Hidden)</p>
+            <p>• {t('adminRule')}</p>
+            <p>• {t('viewerRule')}</p>
           </div>
         </div>
       </div>
@@ -1717,7 +2081,7 @@ export default function App() {
 
       <header className="bg-slate-900/90 backdrop-blur-md border-b border-slate-800/90 sticky top-0 z-20 px-4 py-2.5 flex items-center justify-between shadow-md gap-2">
         <div className="flex items-center gap-3 min-w-0">
-          <label className={`relative group shrink-0 ${isAdmin ? 'cursor-pointer' : 'cursor-default'}`} title={isAdmin ? 'Logo එක වෙනස් කරන්න' : shopName}>
+          <label className={`relative group shrink-0 ${isAdmin ? 'cursor-pointer' : 'cursor-default'}`} title={isAdmin ? t('changeLogoBtn') : shopName}>
             {shopLogo ? (
               <img
                 src={shopLogo}
@@ -1753,7 +2117,7 @@ export default function App() {
                 ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
                 : 'bg-sky-500/15 text-sky-300 border-sky-500/30'
             }`}>
-              {isAdmin ? 'ADMIN' : 'VIEW ONLY'}
+              {isAdmin ? t('adminBadge') : t('viewerBadge')}
             </span>
             <span className={`text-[9px] px-2 py-0.5 rounded-full border font-bold flex items-center gap-1 ${syncBadge.cls}`}>
               <Cloud className="w-2.5 h-2.5" />
@@ -1763,10 +2127,10 @@ export default function App() {
               type="button"
               onClick={handleLockApp}
               className="text-[9px] px-2 py-0.5 rounded-full border border-slate-700 bg-slate-800 text-slate-300 hover:text-white font-bold flex items-center gap-1"
-              title="Lock / Switch User"
+              title={t('lockBtn')}
             >
               <Lock className="w-2.5 h-2.5 text-amber-400" />
-              Lock
+              {t('lockBtn')}
             </button>
           </div>
           <span className="text-[9px] text-slate-400 font-medium">5:30 AM - 9:00 PM</span>
@@ -1786,7 +2150,7 @@ export default function App() {
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-emerald-400" />
                 <h3 className="text-sm font-bold text-white">
-                  Roster Applied Dark Posters 10 (බලලා Select කරන්න)
+                  10 Dark Posters (Preview & Select)
                 </h3>
               </div>
               <button
@@ -1831,7 +2195,7 @@ export default function App() {
             {isRenderingThumbs ? (
               <div className="p-10 text-center text-xs text-slate-300 flex-1 flex flex-col items-center justify-center gap-2">
                 <Sparkles className="w-6 h-6 text-emerald-400 animate-spin" />
-                <span>Daily Roster එක Dark Posters 10ට Apply කරමින් පවතී...</span>
+                <span>Rendering 10 poster previews...</span>
               </div>
             ) : zoomedPosterObj ? (
               <div className="p-4 overflow-y-auto flex-1 space-y-3">
@@ -1841,7 +2205,7 @@ export default function App() {
                     onClick={() => setZoomedPosterId(null)}
                     className="text-xs font-bold text-emerald-400 hover:underline"
                   >
-                    ← Posters 10 ට ආපසු යන්න
+                    ← Back to all 10 posters
                   </button>
                   <span className="text-xs font-bold text-white">{zoomedPosterObj.label}</span>
                 </div>
@@ -1924,7 +2288,7 @@ export default function App() {
 
             <div className="p-3.5 border-t border-slate-800 bg-slate-950/80 space-y-2">
               <div className="text-[11px] text-slate-300 flex items-center justify-between px-1">
-                <span>තෝරාගත් Poster:</span>
+                <span>Selected Poster:</span>
                 <span className="font-bold text-emerald-400">
                   {VECTOR_POSTERS.find(p => p.id === selectedPosterId)?.label}
                 </span>
@@ -1938,12 +2302,12 @@ export default function App() {
                 {posterActionMode === 'download' ? (
                   <>
                     <Download className="w-4 h-4" />
-                    {isExportingPoster ? 'Downloading...' : 'Selected Poster Download කරන්න'}
+                    {isExportingPoster ? 'Downloading...' : 'Download Selected Poster'}
                   </>
                 ) : (
                   <>
                     <Share2 className="w-4 h-4" />
-                    {isExportingPoster ? 'Sending...' : 'Selected Poster WhatsApp එකට Send කරන්න'}
+                    {isExportingPoster ? 'Sending...' : 'Share Selected Poster to WhatsApp'}
                   </>
                 )}
               </button>
@@ -1951,1002 +2315,4 @@ export default function App() {
           </div>
         </div>
       )}
-
-      <main className="p-4 max-w-lg mx-auto relative z-10">
-        {activeTab === 'roster' && (
-          <div className="space-y-4">
-            <div className="bg-slate-900/85 backdrop-blur-md p-3.5 rounded-xl border border-slate-800/80 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <label className="text-sm font-medium text-slate-300 flex items-center gap-2 shrink-0">
-                  <Calendar className="w-4 h-4 text-emerald-400" />
-                  දිනය:
-                </label>
-                <input
-                  type="date"
-                  value={selectedDate}
-                  onChange={(e) => setSelectedDate(e.target.value)}
-                  className="bg-slate-800 text-white text-sm px-3 py-1.5 rounded-lg border border-slate-700 focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-
-              {isAdmin && (
-                <button
-                  type="button"
-                  onClick={copyPreviousDayRoster}
-                  className="w-full bg-slate-800/90 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-semibold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all"
-                >
-                  <Copy className="w-3.5 h-3.5" />
-                  ඊයේ Roster එක ({getPreviousDateStr(selectedDate)}) Copy කරන්න
-                </button>
-              )}
-
-              <div className="flex gap-1.5 overflow-x-auto pb-1">
-                {['All', ...BRANCHES].map(b => (
-                  <button
-                    key={b}
-                    onClick={() => setBranchFilter(b)}
-                    className={`text-xs px-3 py-1.5 rounded-lg font-medium whitespace-nowrap transition-all ${
-                      branchFilter === b
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-slate-800/90 text-slate-400 hover:bg-slate-700'
-                    }`}
-                  >
-                    {b}
-                  </button>
-                ))}
-              </div>
-
-              {isAdmin && (
-                <>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => openPosterPicker('download')}
-                      className="bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 font-bold py-2.5 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all"
-                    >
-                      <Download className="w-4 h-4" />
-                      10 Posters (Save)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openPosterPicker('whatsapp')}
-                      className="bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 font-bold py-2.5 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 shadow-lg transition-all"
-                    >
-                      <Share2 className="w-4 h-4" />
-                      10 Posters (WA)
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={copyRosterWhatsAppText}
-                      className="bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all"
-                    >
-                      <Copy className="w-3.5 h-3.5 text-emerald-400" />
-                      Copy WA Text
-                    </button>
-                    <button
-                      type="button"
-                      onClick={shareRosterWhatsAppText}
-                      className="bg-emerald-950/80 hover:bg-emerald-900/80 text-emerald-300 border border-emerald-500/30 font-semibold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all"
-                    >
-                      <MessageSquare className="w-3.5 h-3.5" />
-                      Send WA Text
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-
-            {filteredStaff.length === 0 ? (
-              <div className="text-center py-10 text-slate-400 text-sm bg-slate-900/70 backdrop-blur-md rounded-xl p-4">
-                මෙම Branch එකට සේවකයන් නොමැත. {isAdmin ? '"Staff" ටැබ් එකෙන් සේවකයන් ඇතුළත් කරන්න.' : ''}
-              </div>
-            ) : (
-              filteredStaff.map(staff => {
-                const shift = getShift(staff);
-                const stats = getDailyStats(shift);
-                const isSplitBranch = !shift.isOff && shift.s1Branch !== shift.s2Branch && (shift.s2In || shift.s2Out);
-
-                return (
-                  <div key={staff.id} className={`bg-slate-900/85 backdrop-blur-md rounded-xl border p-4 transition-all ${shift.isOff ? 'border-rose-900/50 opacity-80' : 'border-slate-800/80'}`}>
-                    <div className="flex justify-between items-start mb-2.5 gap-2">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <StaffAvatar staff={staff} size="md" />
-                        <div className="min-w-0">
-                          <h3 className="font-bold text-base text-white truncate">{staff.name}</h3>
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-xs text-emerald-300 font-medium">{staff.role}</span>
-                            {isSplitBranch && (
-                              <span className="text-[10px] bg-amber-500/15 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/30">
-                                {shift.s1Branch} → {shift.s2Branch}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="text-right shrink-0">
-                        {shift.isOff ? (
-                          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-400">OFF DAY</span>
-                        ) : isAdmin ? (
-                          <div className="space-y-0.5">
-                            <div className="text-sm font-bold text-emerald-400">මුළු: {formatHours(stats.total)}</div>
-                            {stats.otHours > 0 && (
-                              <div className="text-[10px] font-semibold text-amber-300">OT: {formatHours(stats.otHours)}</div>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300">
-                            ACTIVE
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {isAdmin ? (
-                      <>
-                        <div className="flex gap-1.5 mb-3 overflow-x-auto pb-1">
-                          <button
-                            onClick={() => applyPreset(staff, 'full')}
-                            className="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-md border border-slate-700 whitespace-nowrap"
-                          >
-                            Full (5:30 AM - 9:00 PM)
-                          </button>
-                          <button
-                            onClick={() => applyPreset(staff, 'split3')}
-                            className="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-md border border-slate-700 whitespace-nowrap"
-                          >
-                            3h Break Shift
-                          </button>
-                          <button
-                            onClick={() => applyPreset(staff, 'off')}
-                            className="text-[11px] bg-rose-950/70 hover:bg-rose-900/70 text-rose-300 px-2.5 py-1 rounded-md border border-rose-800/50 whitespace-nowrap"
-                          >
-                            Mark Off
-                          </button>
-                        </div>
-
-                        {!shift.isOff && (
-                          <div className="space-y-2.5">
-                            <div className="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800/80 space-y-2">
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="text-[11px] text-slate-300 font-medium">Session 1 (උදේ වරුව)</span>
-                                <div className="flex items-center gap-1">
-                                  <MapPin className="w-3 h-3 text-emerald-400" />
-                                  <select
-                                    value={shift.s1Branch}
-                                    onChange={(e) => updateShift(staff, 's1Branch', e.target.value)}
-                                    className="bg-slate-800 text-emerald-300 text-[11px] font-semibold px-2 py-1 rounded border border-slate-700 focus:outline-none"
-                                  >
-                                    {BRANCHES.map(b => (
-                                      <option key={b} value={b}>{b}</option>
-                                    ))}
-                                  </select>
-                                </div>
-                              </div>
-
-                              <div className="grid grid-cols-1 gap-2">
-                                <Time12Picker
-                                  label="Shift On (In)"
-                                  value24={shift.s1In}
-                                  onChange24={(val) => updateShift(staff, 's1In', val)}
-                                />
-                                <Time12Picker
-                                  label="Shift Off (Out)"
-                                  value24={shift.s1Out}
-                                  onChange24={(val) => updateShift(staff, 's1Out', val)}
-                                />
-                              </div>
-                            </div>
-
-                            <div className="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800/80 space-y-2">
-                              <div className="flex justify-between items-center gap-2 flex-wrap">
-                                <span className="text-[11px] text-slate-300 font-medium flex items-center gap-1">
-                                  <Coffee className="w-3 h-3 text-amber-400" />
-                                  Session 2 (Break පසු)
-                                </span>
-
-                                <div className="flex items-center gap-2">
-                                  {stats.breakHours > 0 && (
-                                    <span className="text-[10px] text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded">
-                                      Break: {formatHours(stats.breakHours)}
-                                    </span>
-                                  )}
-                                  <div className="flex items-center gap-1">
-                                    <MapPin className="w-3 h-3 text-emerald-400" />
-                                    <select
-                                      value={shift.s2Branch}
-                                      onChange={(e) => updateShift(staff, 's2Branch', e.target.value)}
-                                      className="bg-slate-800 text-emerald-300 text-[11px] font-semibold px-2 py-1 rounded border border-slate-700 focus:outline-none"
-                                    >
-                                      {BRANCHES.map(b => (
-                                        <option key={b} value={b}>{b}</option>
-                                      ))}
-                                    </select>
-                                  </div>
-                                </div>
-                              </div>
-
-                              <div className="grid grid-cols-1 gap-2">
-                                <Time12Picker
-                                  label="Re-Start (In)"
-                                  value24={shift.s2In}
-                                  onChange24={(val) => updateShift(staff, 's2In', val)}
-                                />
-                                <Time12Picker
-                                  label="Final Off (Out)"
-                                  value24={shift.s2Out}
-                                  onChange24={(val) => updateShift(staff, 's2Out', val)}
-                                />
-                              </div>
-                            </div>
-                          </div>
-                        )}
-                      </>
-                    ) : (
-                      <div className="bg-slate-950/65 p-2.5 rounded-lg border border-slate-800/80 text-xs space-y-1">
-                        {shift.isOff ? (
-                          <p className="text-rose-400 font-semibold">OFF DAY ({shift.s1Branch})</p>
-                        ) : (
-                          <>
-                            {shift.s1In && shift.s1Out && (
-                              <p className="text-slate-200">
-                                Session 1 ({shift.s1Branch}): <span className="font-semibold text-emerald-300">{formatTime12h(shift.s1In)} - {formatTime12h(shift.s1Out)}</span>
-                              </p>
-                            )}
-                            {shift.s2In && shift.s2Out && (
-                              <p className="text-slate-200">
-                                Session 2 ({shift.s2Branch}): <span className="font-semibold text-amber-300">{formatTime12h(shift.s2In)} - {formatTime12h(shift.s2Out)}</span>
-                              </p>
-                            )}
-                            {!shift.s1In && !shift.s1Out && !shift.s2In && !shift.s2Out && (
-                              <p className="text-slate-400">Shift Not Assigned ({shift.s1Branch})</p>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })
-            )}
-          </div>
-        )}
-
-        {activeTab === 'report' && (
-          <div className="space-y-4">
-            <div className="bg-slate-900/85 backdrop-blur-md p-3.5 rounded-xl border border-slate-800/80 space-y-3">
-              <div className="flex items-center justify-between">
-                <label className="text-sm font-medium text-slate-300">මාසය තෝරන්න:</label>
-                <input
-                  type="month"
-                  value={selectedMonth}
-                  onChange={(e) => setSelectedMonth(e.target.value)}
-                  className="bg-slate-800 text-white text-sm px-3 py-1.5 rounded-lg border border-slate-700"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs text-slate-400 flex items-center gap-1.5 mb-1">
-                  <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
-                  සේවකයා තෝරන්න (වෙනම Monthly Report සඳහා):
-                </label>
-                <select
-                  value={reportStaffId}
-                  onChange={(e) => setReportStaffId(e.target.value)}
-                  className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700 focus:outline-none focus:border-emerald-500"
-                >
-                  <option value="all">All Staff (සියලුම සේවකයන්)</option>
-                  {sortStaffByPriority(staffList).map(s => (
-                    <option key={s.id} value={s.id}>{s.name} — {s.role}</option>
-                  ))}
-                </select>
-              </div>
-
-              <p className="text-[11px] text-emerald-300/90">
-                {isAdmin
-                  ? `Admin View • OT threshold: ${NORMAL_WORK_HOURS}h/day.`
-                  : 'Viewer Read-Only View • Total & OT Hours Hidden.'}
-              </p>
-            </div>
-
-            {individualDetail ? (
-              <div className="space-y-3">
-                <div className="bg-slate-900/90 backdrop-blur-md p-4 rounded-xl border border-emerald-500/40 space-y-3">
-                  <div className="flex justify-between items-center pb-2.5 border-b border-slate-800 gap-2">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <StaffAvatar staff={individualDetail} size="lg" />
-                      <div className="min-w-0">
-                        <h3 className="font-bold text-base text-white truncate">{individualDetail.name}</h3>
-                        <p className="text-xs text-slate-400 truncate">
-                          {individualDetail.role} • <span className="text-emerald-400">{individualDetail.defaultBranch}</span>
-                        </p>
-                      </div>
-                    </div>
-                    <span className="bg-emerald-500/15 text-emerald-300 text-xs font-bold px-2.5 py-1 rounded-full shrink-0">
-                      {selectedMonth}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2 text-center">
-                    <div className="bg-slate-950/75 p-2.5 rounded-lg">
-                      <p className="text-[11px] text-slate-400">වැඩ කළ දවස්</p>
-                      <p className="text-sm font-bold text-white mt-0.5">{individualDetail.daysWorked} Days</p>
-                    </div>
-                    <div className="bg-slate-950/75 p-2.5 rounded-lg">
-                      <p className="text-[11px] text-slate-400">OFF දවස්</p>
-                      <p className="text-sm font-bold text-rose-400 mt-0.5">{individualDetail.offDays} Days</p>
-                    </div>
-                    {isAdmin && (
-                      <>
-                        <div className="bg-slate-950/75 p-2.5 rounded-lg">
-                          <p className="text-[11px] text-slate-400">මාසික මුළු පැය</p>
-                          <p className="text-sm font-bold text-emerald-400 mt-0.5">{formatHours(individualDetail.totalHours)}</p>
-                        </div>
-                        <div className="bg-slate-950/75 p-2.5 rounded-lg">
-                          <p className="text-[11px] text-slate-400">අතිරේක පැය (OT)</p>
-                          <p className="text-sm font-bold text-amber-300 mt-0.5">{formatHours(individualDetail.totalOtHours)}</p>
-                        </div>
-                      </>
-                    )}
-                  </div>
-
-                  {isAdmin && (
-                    <div className="grid grid-cols-2 gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => copyIndividualReportText(individualDetail)}
-                        className="bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-bold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5"
-                      >
-                        <Copy className="w-3.5 h-3.5" />
-                        Copy Report
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => downloadIndividualReportPng(individualDetail)}
-                        className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                        Save PNG
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-2.5">
-                  <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wide">
-                    දිනෙන් දින විස්තරය ({individualDetail.dayLogs.length})
-                  </h4>
-
-                  {individualDetail.dayLogs.length === 0 ? (
-                    <p className="text-xs text-slate-400 py-4 text-center">
-                      මෙම මාසය සඳහා {individualDetail.name} ගේ Shift දත්ත හමු නොවුණි.
-                    </p>
-                  ) : (
-                    <div className="space-y-2">
-                      {individualDetail.dayLogs.map(log => (
-                        <div
-                          key={log.date}
-                          className="bg-slate-950/75 p-3 rounded-lg border border-slate-800/90 flex justify-between items-start gap-2"
-                        >
-                          <div className="space-y-1 min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="text-xs font-bold text-white">{log.date}</span>
-                              <span className="text-[10px] bg-slate-800 text-emerald-300 px-2 py-0.5 rounded">
-                                {log.branchText}
-                              </span>
-                            </div>
-                            {log.isOff ? (
-                              <span className="text-xs font-semibold text-rose-400">OFF DAY</span>
-                            ) : (
-                              <div className="space-y-0.5">
-                                {log.sessions.map((s, i) => (
-                                  <p key={i} className="text-[11px] text-slate-300">{s}</p>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-
-                          <div className="text-right shrink-0">
-                            {log.isOff ? (
-                              <span className="text-xs font-bold text-rose-400">OFF</span>
-                            ) : isAdmin ? (
-                              <>
-                                <div className="text-xs font-bold text-emerald-400">{formatHours(log.total)}</div>
-                                {log.otHours > 0 && (
-                                  <div className="text-[10px] font-semibold text-amber-300">
-                                    +{formatHours(log.otHours)} OT
-                                  </div>
-                                )}
-                              </>
-                            ) : (
-                              <span className="text-[11px] font-semibold text-emerald-300">WORKED</span>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {getMonthlyReport().map(item => (
-                  <div key={item.id} className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80">
-                    <div className="flex justify-between items-center mb-3 pb-2 border-b border-slate-800 gap-2">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <StaffAvatar staff={item} size="md" />
-                        <div className="min-w-0">
-                          <h3 className="font-bold text-white truncate">{item.name}</h3>
-                          <p className="text-xs text-slate-400 truncate">
-                            {item.role} • <span className="text-emerald-400">{item.defaultBranch}</span>
-                          </p>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setReportStaffId(item.id)}
-                        className="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-[11px] font-bold px-2.5 py-1 rounded-lg shrink-0"
-                      >
-                        වෙනම බලන්න
-                      </button>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2 text-center">
-                      <div className="bg-slate-950/70 p-2.5 rounded-lg">
-                        <p className="text-[11px] text-slate-400">වැඩ කළ දවස්</p>
-                        <p className="text-sm font-bold text-white mt-0.5">{item.daysWorked} Days</p>
-                      </div>
-                      <div className="bg-slate-950/70 p-2.5 rounded-lg">
-                        <p className="text-[11px] text-slate-400">OFF දවස්</p>
-                        <p className="text-sm font-bold text-rose-400 mt-0.5">{item.offDays} Days</p>
-                      </div>
-                      {isAdmin && (
-                        <>
-                          <div className="bg-slate-950/70 p-2.5 rounded-lg">
-                            <p className="text-[11px] text-slate-400">මාසික මුළු පැය</p>
-                            <p className="text-sm font-bold text-emerald-400 mt-0.5">{formatHours(item.totalHours)}</p>
-                          </div>
-                          <div className="bg-slate-950/70 p-2.5 rounded-lg">
-                            <p className="text-[11px] text-slate-400">අතිරේක පැය (OT)</p>
-                            <p className="text-sm font-bold text-amber-300 mt-0.5">{formatHours(item.totalOtHours)}</p>
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {activeTab === 'staff' && (
-          <div className="space-y-4">
-            {isAdmin && (
-              <form onSubmit={handleAddStaff} className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
-                <h2 className="text-sm font-bold text-white">අලුත් සේවකයෙක් ඇතුළත් කරන්න</h2>
-
-                <div className="flex items-center gap-3 pt-1">
-                  <label className="relative cursor-pointer shrink-0" title="සේවකයාගේ Photo එක තෝරන්න">
-                    {newStaffPhoto ? (
-                      <img
-                        src={newStaffPhoto}
-                        alt="New Staff"
-                        className="w-14 h-14 rounded-full object-cover border-2 border-emerald-500 shadow"
-                      />
-                    ) : (
-                      <div className="w-14 h-14 rounded-full bg-slate-800 border-2 border-dashed border-emerald-500/50 flex flex-col items-center justify-center text-emerald-400">
-                        <Camera className="w-5 h-5" />
-                        <span className="text-[8px] font-bold mt-0.5">PHOTO</span>
-                      </div>
-                    )}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleNewStaffPhoto}
-                      className="hidden"
-                    />
-                  </label>
-
-                  <div className="flex-1">
-                    <p className="text-xs font-medium text-slate-200">Round Staff Photo</p>
-                    <p className="text-[11px] text-slate-400">නම ළඟින් රවුමට පෙන්වීමට Photo එකක් තෝරන්න.</p>
-                    {newStaffPhoto && (
-                      <button
-                        type="button"
-                        onClick={() => setNewStaffPhoto('')}
-                        className="text-[11px] text-rose-400 mt-0.5 underline"
-                      >
-                        Photo ඉවත් කරන්න
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                <input
-                  type="text"
-                  placeholder="නම (උදා: කසුන්)"
-                  value={newStaffName}
-                  onChange={(e) => setNewStaffName(e.target.value)}
-                  className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
-                  required
-                />
-
-                <div>
-                  <label className="text-xs text-slate-400 block mb-1">තනතුර (Role) තෝරන්න:</label>
-                  <select
-                    value={newStaffRole}
-                    onChange={(e) => setNewStaffRole(e.target.value)}
-                    className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
-                  >
-                    {ROLES.map(r => (
-                      <option key={r} value={r}>{r}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-xs text-slate-400 block mb-1">ප්‍රධාන Branch එක තෝරන්න:</label>
-                  <select
-                    value={newStaffBranch}
-                    onChange={(e) => setNewStaffBranch(e.target.value)}
-                    className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
-                  >
-                    {BRANCHES.map(b => (
-                      <option key={b} value={b}>{b}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <button
-                  type="submit"
-                  className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2 rounded-lg text-sm flex items-center justify-center gap-1.5"
-                >
-                  <Plus className="w-4 h-4" /> Add Staff
-                </button>
-              </form>
-            )}
-
-            <div className="space-y-2.5">
-              {sortStaffByPriority(staffList).map(staff => {
-                const isEditing = isAdmin && editingStaffId === staff.id;
-
-                if (isEditing) {
-                  return (
-                    <div key={staff.id} className="bg-slate-900/95 backdrop-blur-md p-4 rounded-xl border border-emerald-500/50 space-y-3 shadow-lg">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-emerald-400 uppercase">Edit Staff Details</span>
-                        <button
-                          type="button"
-                          onClick={() => setEditingStaffId(null)}
-                          className="text-slate-400 hover:text-white text-xs flex items-center gap-1"
-                        >
-                          <X className="w-4 h-4" /> Cancel
-                        </button>
-                      </div>
-
-                      <div className="flex items-center gap-3">
-                        <label className="relative cursor-pointer shrink-0" title="Photo වෙනස් කරන්න">
-                          {editPhoto ? (
-                            <img
-                              src={editPhoto}
-                              alt={editName}
-                              className="w-14 h-14 rounded-full object-cover border-2 border-emerald-500"
-                            />
-                          ) : (
-                            <div className="w-14 h-14 rounded-full bg-slate-800 border-2 border-dashed border-emerald-500/50 flex flex-col items-center justify-center text-emerald-400">
-                              <Camera className="w-5 h-5" />
-                              <span className="text-[8px] font-bold mt-0.5">PHOTO</span>
-                            </div>
-                          )}
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={handleEditStaffPhoto}
-                            className="hidden"
-                          />
-                        </label>
-                        <div className="flex-1 space-y-1">
-                          <p className="text-xs text-slate-300">Photo වෙනස් කිරීමට රවුම ඔබන්න</p>
-                          {editPhoto && (
-                            <button
-                              type="button"
-                              onClick={() => setEditPhoto('')}
-                              className="text-[11px] text-rose-400 underline"
-                            >
-                              Photo ඉවත් කරන්න
-                            </button>
-                          )}
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="text-[11px] text-slate-400 block mb-1">නම:</label>
-                        <input
-                          type="text"
-                          value={editName}
-                          onChange={(e) => setEditName(e.target.value)}
-                          className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
-                        />
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <label className="text-[11px] text-slate-400 block mb-1">තනතුර:</label>
-                          <select
-                            value={editRole}
-                            onChange={(e) => setEditRole(e.target.value)}
-                            className="w-full bg-slate-800 text-white text-xs px-2.5 py-2 rounded-lg border border-slate-700"
-                          >
-                            {ROLES.map(r => (
-                              <option key={r} value={r}>{r}</option>
-                            ))}
-                          </select>
-                        </div>
-                        <div>
-                          <label className="text-[11px] text-slate-400 block mb-1">Branch:</label>
-                          <select
-                            value={editBranch}
-                            onChange={(e) => setEditBranch(e.target.value)}
-                            className="w-full bg-slate-800 text-white text-xs px-2.5 py-2 rounded-lg border border-slate-700"
-                          >
-                            {BRANCHES.map(b => (
-                              <option key={b} value={b}>{b}</option>
-                            ))}
-                          </select>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => saveEditStaff(staff.id)}
-                        className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 rounded-lg text-xs flex items-center justify-center gap-1.5"
-                      >
-                        <Check className="w-4 h-4" /> Save Changes
-                      </button>
-                    </div>
-                  );
-                }
-
-                return (
-                  <div key={staff.id} className="bg-slate-900/85 backdrop-blur-md p-3.5 rounded-xl border border-slate-800/80 flex justify-between items-center gap-2">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <StaffAvatar staff={staff} size="md" />
-                      <div className="min-w-0">
-                        <h4 className="font-semibold text-sm text-white truncate">{staff.name}</h4>
-                        <p className="text-xs text-slate-400 truncate">
-                          <span className="text-emerald-300 font-medium">{staff.role}</span> • <span className="text-emerald-400">{staff.defaultBranch}</span>
-                        </p>
-                      </div>
-                    </div>
-                    {isAdmin && (
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => startEditStaff(staff)}
-                          className="text-emerald-400 hover:bg-emerald-500/10 p-2 rounded-lg"
-                          title="Edit Details"
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteStaff(staff.id)}
-                          className="text-rose-400 hover:bg-rose-500/10 p-2 rounded-lg"
-                          title="Delete Staff"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'settings' && isAdmin && (
-          <div className="space-y-4">
-            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <Lock className="w-4 h-4 text-emerald-400" />
-                Admin & Viewer Passwords
-              </h2>
-              <p className="text-xs text-slate-400">
-                Admin (Edit) සහ Viewer (View Only) සඳහා වෙනම passwords සකසන්න (Default Admin: <span className="font-mono text-emerald-300">1234</span>, Default Viewer: <span className="font-mono text-sky-300">0000</span>).
-              </p>
-              <input
-                type="password"
-                value={newAdminPassInput}
-                onChange={(e) => setNewAdminPassInput(e.target.value)}
-                placeholder="New Admin Password (min 4 chars)"
-                className="w-full bg-slate-800 text-white text-xs px-3 py-2 rounded-lg border border-slate-700"
-              />
-              <input
-                type="password"
-                value={newViewerPassInput}
-                onChange={(e) => setNewViewerPassInput(e.target.value)}
-                placeholder="New Viewer Password (min 4 chars)"
-                className="w-full bg-slate-800 text-white text-xs px-3 py-2 rounded-lg border border-slate-700"
-              />
-              <button
-                type="button"
-                onClick={handleSavePasswords}
-                className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 px-3 rounded-lg text-xs"
-              >
-                Save Passwords
-              </button>
-            </div>
-
-            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-emerald-500/35 space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-bold text-white flex items-center gap-2">
-                  <Cloud className="w-4 h-4 text-emerald-400" />
-                  Multi-Phone Live Cloud Sync
-                </h2>
-                <span className={`text-[10px] px-2 py-0.5 rounded-full border font-bold ${syncBadge.cls}`}>
-                  {syncBadge.label}
-                </span>
-              </div>
-              <p className="text-xs text-slate-400">
-                හැම phone එකකම එකම <b>Sync Room Code</b> එක තියෙනකල් Staff, Daily Roster සහ Passwords හැම phone එකකම එකවර update වෙනවා.
-              </p>
-
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={syncRoomInput}
-                  onChange={(e) => setSyncRoomInput(e.target.value)}
-                  placeholder="shop-roster-main"
-                  className="flex-1 bg-slate-800 text-white text-xs font-mono px-3 py-2 rounded-lg border border-slate-700"
-                />
-                <button
-                  type="button"
-                  onClick={handleApplySyncRoom}
-                  className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3.5 py-2 rounded-lg text-xs"
-                >
-                  Connect
-                </button>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  pushStateToCloud();
-                  showToast('Cloud වෙත Force Sync කළා!');
-                }}
-                className="w-full bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-bold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                Force Sync Now
-              </button>
-            </div>
-
-            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <Download className="w-4 h-4 text-emerald-400" />
-                Backup & Restore Data
-              </h2>
-              <p className="text-xs text-slate-400">
-                සියලුම Staff, Roster, Logo සහ Background දත්ත Backup file එකක් ලෙස save කර වෙනත් device එකකට restore කරන්න.
-              </p>
-
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={handleExportBackup}
-                  className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5"
-                >
-                  <Download className="w-4 h-4" />
-                  Export Backup
-                </button>
-
-                <label className="bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-bold py-2.5 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 cursor-pointer">
-                  <Upload className="w-4 h-4" />
-                  Import Backup
-                  <input
-                    type="file"
-                    accept="application/json,.json"
-                    onChange={handleImportBackup}
-                    className="hidden"
-                  />
-                </label>
-              </div>
-            </div>
-
-            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <Store className="w-4 h-4 text-emerald-400" />
-                Shop Logo & Name (උඩ Logo Bar එක)
-              </h2>
-
-              <div>
-                <label className="text-xs text-slate-400 block mb-1">Shop එකේ නම:</label>
-                <input
-                  type="text"
-                  value={shopName}
-                  onChange={(e) => {
-                    setShopName(e.target.value);
-                    pushStateToCloud({ shopName: e.target.value });
-                  }}
-                  placeholder="Shop Name"
-                  className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
-                />
-              </div>
-
-              <div className="flex items-center gap-3 pt-1">
-                {shopLogo ? (
-                  <img
-                    src={shopLogo}
-                    alt="Preview"
-                    className="w-14 h-14 rounded-xl object-cover border border-emerald-500/50 shrink-0"
-                  />
-                ) : (
-                  <div className="w-14 h-14 rounded-xl bg-slate-800 border border-dashed border-slate-600 flex items-center justify-center text-slate-500 shrink-0">
-                    <Store className="w-6 h-6" />
-                  </div>
-                )}
-
-                <div className="flex-1 flex gap-2">
-                  <label className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 px-3 rounded-lg text-xs text-center cursor-pointer flex items-center justify-center gap-1.5">
-                    <ImageIcon className="w-4 h-4" />
-                    {shopLogo ? 'Logo වෙනස් කරන්න' : 'Logo Photo දාන්න'}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleLogoUpload}
-                      className="hidden"
-                    />
-                  </label>
-
-                  {shopLogo && (
-                    <button
-                      onClick={removeShopLogo}
-                      className="bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 border border-rose-500/30 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-emerald-400" />
-                Default Black Vector Poster (10 Styles)
-              </h2>
-              <div className="grid grid-cols-2 gap-2">
-                {VECTOR_POSTERS.map(poster => (
-                  <button
-                    key={poster.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedPosterId(poster.id);
-                      pushStateToCloud({ selectedPosterId: poster.id });
-                    }}
-                    className={`py-2 px-2.5 rounded-lg text-xs font-bold border text-left transition-all ${
-                      selectedPosterId === poster.id
-                        ? 'bg-slate-800 text-white border-emerald-400'
-                        : 'bg-slate-950/70 text-slate-300 border-slate-800'
-                    }`}
-                  >
-                    {poster.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <ImageIcon className="w-4 h-4 text-emerald-400" />
-                App Background Photo (Wallpaper)
-              </h2>
-              <p className="text-xs text-slate-400">
-                ඔයාගේ Gallery එකෙන් කැමති Photo එකක් App එකේ Background එකට දාන්න පුළුවන්.
-              </p>
-
-              <div className="flex gap-2">
-                <label className="flex-1 bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 font-semibold py-2.5 px-3 rounded-lg text-xs text-center cursor-pointer flex items-center justify-center gap-1.5">
-                  <ImageIcon className="w-4 h-4" />
-                  {bgImage ? 'Background වෙනස් කරන්න' : 'Background Photo තෝරන්න'}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleBgUpload}
-                    className="hidden"
-                  />
-                </label>
-
-                {bgImage && (
-                  <button
-                    onClick={removeBgImage}
-                    className="bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 border border-rose-500/30 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1"
-                  >
-                    <X className="w-4 h-4" /> Remove
-                  </button>
-                )}
-              </div>
-
-              {bgImage && (
-                <div className="pt-2 space-y-1.5">
-                  <div className="flex justify-between text-xs text-slate-300">
-                    <span>Background අඳුරු ගතිය (Darkness):</span>
-                    <span className="font-bold text-emerald-400">{bgOverlay}%</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="20"
-                    max="95"
-                    value={bgOverlay}
-                    onChange={(e) => setBgOverlay(Number(e.target.value))}
-                    className="w-full accent-emerald-500"
-                  />
-                </div>
-              )}
-            </div>
-
-            <div className="bg-gradient-to-br from-slate-900/90 to-slate-800/90 backdrop-blur-md p-5 rounded-xl border border-emerald-500/30 text-center space-y-2 shadow-lg">
-              <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-emerald-500/10 text-emerald-400 mb-1">
-                <Code2 className="w-5 h-5" />
-              </div>
-              <p className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Developed By</p>
-              <h3 className="text-base font-bold text-white tracking-wide">RUMESH DILSHAN EKANAYAKE</h3>
-              <div className="pt-1">
-                <a
-                  href="tel:0701418815"
-                  className="inline-flex items-center gap-2 bg-slate-950/80 hover:bg-slate-950 text-emerald-400 font-semibold text-sm px-4 py-2 rounded-full border border-slate-700"
-                >
-                  <Phone className="w-4 h-4" />
-                  0701418815
-                </a>
-              </div>
-            </div>
-          </div>
-        )}
-
-        <footer className="mt-8 pt-4 border-t border-slate-800/80 text-center text-[11px] text-slate-400 space-y-0.5">
-          <p>Developed by <span className="text-slate-200 font-semibold">RUMESH DILSHAN EKANAYAKE</span></p>
-          <p>Contact: <a href="tel:0701418815" className="text-emerald-400 font-medium">0701418815</a></p>
-        </footer>
-      </main>
-
-      <nav className="fixed bottom-0 left-0 right-0 bg-slate-900/90 backdrop-blur-md border-t border-slate-800/80 flex justify-around py-2 z-20">
-        <button
-          onClick={() => setActiveTab('roster')}
-          className={`flex flex-col items-center gap-1 px-3 py-1 rounded-lg ${activeTab === 'roster' ? 'text-emerald-400' : 'text-slate-400'}`}
-        >
-          <Clock className="w-5 h-5" />
-          <span className="text-[10px] font-medium">Daily Roster</span>
-        </button>
-        <button
-          onClick={() => setActiveTab('report')}
-          className={`flex flex-col items-center gap-1 px-3 py-1 rounded-lg ${activeTab === 'report' ? 'text-emerald-400' : 'text-slate-400'}`}
-        >
-          <BarChart3 className="w-5 h-5" />
-          <span className="text-[10px] font-medium">Monthly Report</span>
-        </button>
-        <button
-          onClick={() => setActiveTab('staff')}
-          className={`flex flex-col items-center gap-1 px-3 py-1 rounded-lg ${activeTab === 'staff' ? 'text-emerald-400' : 'text-slate-400'}`}
-        >
-          <Users className="w-5 h-5" />
-          <span className="text-[10px] font-medium">Staff</span>
-        </button>
-        {isAdmin && (
-          <button
-            onClick={() => setActiveTab('settings')}
-            className={`flex flex-col items-center gap-1 px-3 py-1 rounded-lg ${activeTab === 'settings' ? 'text-emerald-400' : 'text-slate-400'}`}
-          >
-            <Settings className="w-5 h-5" />
-            <span className="text-[10px] font-medium">Settings</span>
-          </button>
-        )}
-      </nav>
-    </div>
-  );
-}
 
