@@ -31,9 +31,11 @@ import {
   Lock,
   KeyRound,
   Palette,
-  Languages
+  Languages,
+  Smartphone,
+  LogOut
 } from 'lucide-react';
-import { doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { doc, onSnapshot, setDoc, deleteField } from 'firebase/firestore';
 import { db } from './firebase';
 
 const BRANCHES = ['Dhalugama', 'Kelaniya', 'Jude Place'];
@@ -82,6 +84,7 @@ const TRANSLATIONS = {
     passwordPlaceholder: 'Enter password',
     loginBtn: 'Login',
     wrongPassword: 'Incorrect password. Please try again.',
+    sessionRevokedMsg: 'This device session was removed by Admin. Please login again.',
     adminRule: 'Admin (Default: 1234): Edit, Staff, Reports & Settings',
     viewerRule: 'Viewer (Default: 0000): Roster & Report View Only (Hours Hidden)',
     adminBadge: 'ADMIN',
@@ -171,6 +174,13 @@ const TRANSLATIONS = {
     cloudSyncDesc: 'Devices using the same Sync Room Code stay synced in real time across staff, rosters, and passwords.',
     connectBtn: 'Connect',
     forceSyncBtn: 'Force Sync Now',
+    loggedInDevicesTitle: 'Logged-in Devices',
+    loggedInDevicesDesc: 'See active phones/browsers logged into this Sync Room and remove unwanted devices.',
+    noLoggedInDevices: 'No active device sessions recorded yet.',
+    thisDeviceBadge: 'THIS DEVICE',
+    loginTimeLabel: 'Login:',
+    lastSeenLabel: 'Last active:',
+    removeDeviceBtn: 'Remove',
     backupTitle: 'Backup & Restore Data',
     backupDesc: 'Export a JSON backup file or restore data on another device.',
     exportBackupBtn: 'Export Backup',
@@ -193,6 +203,7 @@ const TRANSLATIONS = {
     toastViewerLogin: 'Viewer login successful (View Only)',
     toastPassSaved: 'Admin & Viewer passwords updated and synced.',
     toastRoomConnected: 'Connected to Sync Room:',
+    toastDeviceRemoved: 'Device session removed.',
     toastStaffUpdated: 'Staff details updated and synced.',
     toastLogoUpdated: 'Shop logo updated.',
     toastLogoRemoved: 'Shop logo removed.',
@@ -214,6 +225,7 @@ const TRANSLATIONS = {
     passwordPlaceholder: 'Password එක ඇතුළත් කරන්න',
     loginBtn: 'ඇතුළු වන්න',
     wrongPassword: 'Password එක වැරදියි. නැවත උත්සාහ කරන්න.',
+    sessionRevokedMsg: 'මෙම device එකේ session එක Admin විසින් ඉවත් කර ඇත. නැවත login වන්න.',
     adminRule: 'Admin (Default: 1234): Edit, Staff, Reports & Settings',
     viewerRule: 'Viewer (Default: 0000): Roster & Report View Only (Hours Hidden)',
     adminBadge: 'ADMIN',
@@ -303,6 +315,13 @@ const TRANSLATIONS = {
     cloudSyncDesc: 'එකම Sync Room Code එක ඇති devices අතර Staff, Roster සහ Passwords live sync වේ.',
     connectBtn: 'Connect',
     forceSyncBtn: 'Force Sync Now',
+    loggedInDevicesTitle: 'Logged-in Devices (ලොග් වී ඇති දුරකථන)',
+    loggedInDevicesDesc: 'මෙම Sync Room එකට login වී ඇති phones/browsers බලා අනවශ්‍ය ඒවා remove කරන්න.',
+    noLoggedInDevices: 'තවම active device sessions වාර්තා වී නැත.',
+    thisDeviceBadge: 'මෙම PHONE එක',
+    loginTimeLabel: 'Login:',
+    lastSeenLabel: 'Active:',
+    removeDeviceBtn: 'Remove',
     backupTitle: 'Backup & Restore Data',
     backupDesc: 'JSON backup file එකක් ලෙස save කර වෙනත් device එකකට restore කරන්න.',
     exportBackupBtn: 'Export Backup',
@@ -325,6 +344,7 @@ const TRANSLATIONS = {
     toastViewerLogin: 'Viewer Login සාර්ථකයි!',
     toastPassSaved: 'Passwords Update & Sync වුණා!',
     toastRoomConnected: 'Sync Room වෙත සම්බන්ධ වුණා:',
+    toastDeviceRemoved: 'Device session එක remove කළා.',
     toastStaffUpdated: 'Staff Details Update & Sync වුණා!',
     toastLogoUpdated: 'Logo එක Update වුණා!',
     toastLogoRemoved: 'Logo එක ඉවත් කළා.',
@@ -346,6 +366,7 @@ const TRANSLATIONS = {
     passwordPlaceholder: 'கடவுச்சொல்லை உள்ளிடவும்',
     loginBtn: 'உள்நுழைக',
     wrongPassword: 'தவறான கடவுச்சொல். மீண்டும் முயற்சிக்கவும்.',
+    sessionRevokedMsg: 'இந்த சாதனத்தின் அமர்வு Admin ஆல் நீக்கப்பட்டது. மீண்டும் உள்நுழைக.',
     adminRule: 'Admin (Default: 1234): Edit, Staff, Reports & Settings',
     viewerRule: 'Viewer (Default: 0000): Roster & Report View Only (Hours Hidden)',
     adminBadge: 'ADMIN',
@@ -435,6 +456,13 @@ const TRANSLATIONS = {
     cloudSyncDesc: 'ஒரே Sync Room Code கொண்ட சாதனங்கள் நேரலையில் ஒத்திசைக்கப்படும்.',
     connectBtn: 'Connect',
     forceSyncBtn: 'Force Sync Now',
+    loggedInDevicesTitle: 'Logged-in Devices',
+    loggedInDevicesDesc: 'உள்நுழைந்துள்ள சாதனங்களைப் பார்த்து தேவையற்றவற்றை நீக்கவும்.',
+    noLoggedInDevices: 'செயலில் உள்ள சாதன அமர்வுகள் எதுவும் இல்லை.',
+    thisDeviceBadge: 'இந்த சாதனம்',
+    loginTimeLabel: 'Login:',
+    lastSeenLabel: 'Active:',
+    removeDeviceBtn: 'Remove',
     backupTitle: 'Backup & Restore Data',
     backupDesc: 'JSON backup கோப்பை ஏற்றுமதி செய்யவும் அல்லது மீட்டமைக்கவும்.',
     exportBackupBtn: 'Export Backup',
@@ -457,6 +485,7 @@ const TRANSLATIONS = {
     toastViewerLogin: 'Viewer உள்நுழைவு வெற்றிகரமானது!',
     toastPassSaved: 'கடவுச்சொற்கள் புதுப்பிக்கப்பட்டு ஒத்திசைக்கப்பட்டன.',
     toastRoomConnected: 'Sync Room உடன் இணைக்கப்பட்டது:',
+    toastDeviceRemoved: 'சாதன அமர்வு நீக்கப்பட்டது.',
     toastStaffUpdated: 'ஊழியர் விவரம் புதுப்பிக்கப்பட்டது.',
     toastLogoUpdated: 'Logo புதுப்பிக்கப்பட்டது.',
     toastLogoRemoved: 'Logo நீக்கப்பட்டது.',
@@ -471,6 +500,66 @@ const TRANSLATIONS = {
     toastBackupImported: 'Backup மீட்டமைக்கப்பட்டது.',
     toastStaffAdded: 'ஊழியர் சேர்க்கப்பட்டார்.',
     toastForceSynced: 'Cloud உடன் ஒத்திசைப்பட்டது.'
+  }
+};
+
+const getOrCreateDeviceId = () => {
+  try {
+    let id = localStorage.getItem('shop_device_id');
+    if (!id) {
+      id = `dev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+      localStorage.setItem('shop_device_id', id);
+    }
+    return id;
+  } catch (err) {
+    return 'dev_fallback';
+  }
+};
+
+const getDeviceSummaryLabel = () => {
+  if (typeof navigator === 'undefined') return 'Browser Device';
+  const ua = navigator.userAgent || '';
+  const platform = navigator.platform || '';
+  const isAndroid = /Android/i.test(ua);
+  const isIOS = /iPhone|iPad|iPod/i.test(ua);
+  const isMac = /Mac/i.test(platform) && !isIOS;
+  const isWin = /Win/i.test(platform);
+
+  let osLabel = 'Web Device';
+  if (isAndroid) {
+    const match = ua.match(/Android\s+([\d.]+)/i);
+    osLabel = match ? `Android ${match[1]}` : 'Android Phone';
+  } else if (isIOS) {
+    osLabel = /iPad/i.test(ua) ? 'iPadOS' : 'iPhone (iOS)';
+  } else if (isWin) {
+    osLabel = 'Windows PC';
+  } else if (isMac) {
+    osLabel = 'macOS';
+  }
+
+  let browserLabel = 'Browser';
+  if (/Edg\//i.test(ua)) browserLabel = 'Edge';
+  else if (/OPR\//i.test(ua) || /Opera/i.test(ua)) browserLabel = 'Opera';
+  else if (/Chrome\//i.test(ua) && !/Chromium/i.test(ua)) browserLabel = 'Chrome';
+  else if (/Safari\//i.test(ua) && !/Chrome/i.test(ua)) browserLabel = 'Safari';
+  else if (/Firefox\//i.test(ua)) browserLabel = 'Firefox';
+
+  return `${osLabel} • ${browserLabel}`;
+};
+
+const formatTimestampShort = (ts) => {
+  if (!ts) return '-';
+  try {
+    const d = new Date(Number(ts));
+    if (Number.isNaN(d.getTime())) return '-';
+    return d.toLocaleString([], {
+      month: 'short',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  } catch (err) {
+    return '-';
   }
 };
 
@@ -661,6 +750,9 @@ function Time12Picker({ label, value24, onChange24, onClose }) {
 }
 
 export default function App() {
+  const [deviceId] = useState(() => getOrCreateDeviceId());
+  const [deviceLabel] = useState(() => getDeviceSummaryLabel());
+
   const [appLang, setAppLang] = useState(() => {
     const saved = localStorage.getItem('shop_app_lang');
     return ['en', 'si', 'ta'].includes(saved) ? saved : 'en';
@@ -700,8 +792,10 @@ export default function App() {
   const [statusMsg, setStatusMsg] = useState('');
 
   const [editingTimeSlot, setEditingTimeSlot] = useState(null);
-  // Explicitly opened Session 2 cards on current date: { [staffId]: true }
   const [secondShiftOpenMap, setSecondShiftOpenMap] = useState({});
+
+  const [activeSessions, setActiveSessions] = useState({});
+  const hasRegisteredSessionRef = useRef(false);
 
   const [syncRoomId, setSyncRoomId] = useState(() => {
     return localStorage.getItem('shop_sync_room') || 'shop-roster-main';
@@ -798,6 +892,83 @@ export default function App() {
     }
   }, [isAdmin, activeTab, settingsSubTab]);
 
+  const registerDeviceSessionInCloud = async (roleToRegister, roomOverride) => {
+    const cleanRoom = (roomOverride || syncRoomId || 'shop-roster-main').trim();
+    if (!cleanRoom || !roleToRegister) return;
+
+    const now = Date.now();
+    const existing = activeSessions[deviceId];
+    const sessionRecord = {
+      deviceId,
+      label: deviceLabel,
+      role: roleToRegister,
+      loggedInAt: existing?.loggedInAt || now,
+      lastSeen: now
+    };
+
+    hasRegisteredSessionRef.current = true;
+    try {
+      await setDoc(
+        doc(db, 'rosters', cleanRoom),
+        {
+          activeSessions: {
+            [deviceId]: sessionRecord
+          }
+        },
+        { merge: true }
+      );
+    } catch (err) {
+      console.error('Session register error:', err);
+    }
+  };
+
+  const removeDeviceSessionFromCloud = async (targetDeviceId) => {
+    if (!isAdmin || !targetDeviceId) return;
+    const cleanRoom = (syncRoomId || 'shop-roster-main').trim();
+    if (!cleanRoom) return;
+
+    setActiveSessions((prev) => {
+      const copy = { ...prev };
+      delete copy[targetDeviceId];
+      return copy;
+    });
+
+    try {
+      await setDoc(
+        doc(db, 'rosters', cleanRoom),
+        {
+          activeSessions: {
+            [targetDeviceId]: deleteField()
+          }
+        },
+        { merge: true }
+      );
+      if (targetDeviceId === deviceId) {
+        hasRegisteredSessionRef.current = false;
+        setUserRole('');
+        sessionStorage.removeItem('shop_user_role');
+      } else {
+        showToast(t('toastDeviceRemoved'));
+      }
+    } catch (err) {
+      console.error('Remove device session error:', err);
+    }
+  };
+
+  useEffect(() => {
+    if (!isUnlocked) return;
+    const cleanRoom = (syncRoomId || 'shop-roster-main').trim();
+    if (!cleanRoom) return;
+
+    registerDeviceSessionInCloud(userRole, cleanRoom);
+
+    const interval = setInterval(() => {
+      registerDeviceSessionInCloud(userRole, cleanRoom);
+    }, 60000);
+
+    return () => clearInterval(interval);
+  }, [isUnlocked, userRole, syncRoomId]);
+
   const handleLoginSubmit = (e) => {
     e.preventDefault();
     if (passwordInput === adminPassword) {
@@ -805,6 +976,7 @@ export default function App() {
       sessionStorage.setItem('shop_user_role', 'admin');
       setPasswordInput('');
       setLoginError('');
+      registerDeviceSessionInCloud('admin');
       showToast(t('toastAdminLogin'));
     } else if (passwordInput === viewerPassword) {
       setUserRole('viewer');
@@ -812,6 +984,7 @@ export default function App() {
       setActiveTab('roster');
       setPasswordInput('');
       setLoginError('');
+      registerDeviceSessionInCloud('viewer');
       showToast(t('toastViewerLogin'));
     } else {
       setLoginError(t('wrongPassword'));
@@ -824,6 +997,7 @@ export default function App() {
     setPassAccessError('');
     setEditingTimeSlot(null);
     setSecondShiftOpenMap({});
+    hasRegisteredSessionRef.current = false;
     setUserRole('');
     sessionStorage.removeItem('shop_user_role');
     setPasswordInput('');
@@ -935,6 +1109,23 @@ export default function App() {
             localStorage.setItem('shop_roster_v2', JSON.stringify(data.rosterData));
           }
 
+          const sessionsMap = data.activeSessions && typeof data.activeSessions === 'object'
+            ? data.activeSessions
+            : {};
+          setActiveSessions(sessionsMap);
+
+          const savedRole = sessionStorage.getItem('shop_user_role');
+          if (
+            (savedRole === 'admin' || savedRole === 'viewer') &&
+            hasRegisteredSessionRef.current &&
+            !sessionsMap[deviceId]
+          ) {
+            hasRegisteredSessionRef.current = false;
+            setUserRole('');
+            sessionStorage.removeItem('shop_user_role');
+            setLoginError(t('sessionRevokedMsg'));
+          }
+
           setTimeout(() => {
             isRemoteApplyingRef.current = false;
           }, 50);
@@ -951,7 +1142,7 @@ export default function App() {
     );
 
     return () => unsubscribe();
-  }, [syncRoomId]);
+  }, [syncRoomId, deviceId]);
 
   useEffect(() => {
     localStorage.setItem('shop_name', shopName);
@@ -984,6 +1175,7 @@ export default function App() {
       alert('Please enter a valid Sync Room Code.');
       return;
     }
+    hasRegisteredSessionRef.current = false;
     setSyncRoomInput(cleaned);
     setSyncRoomId(cleaned);
     localStorage.setItem('shop_sync_room', cleaned);
@@ -2269,6 +2461,10 @@ export default function App() {
   const individualDetail = selectedSingleStaff
     ? getIndividualMonthlyDetails(selectedSingleStaff)
     : null;
+
+  const sortedSessions = Object.values(activeSessions || {})
+    .filter(Boolean)
+    .sort((a, b) => (b.lastSeen || b.loggedInAt || 0) - (a.lastSeen || a.loggedInAt || 0));
 
   const syncBadge = {
     live: { label: t('liveSync'), cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35 shadow-[0_3px_10px_rgba(16,185,129,0.25)]' },
@@ -3559,6 +3755,7 @@ export default function App() {
                     type="button"
                     onClick={() => {
                       pushStateToCloud();
+                      registerDeviceSessionInCloud(userRole);
                       showToast(t('toastForceSynced'));
                     }}
                     className="w-full bg-gradient-to-b from-slate-800 to-slate-900 hover:from-slate-700 hover:to-slate-800 text-sky-300 border-t border-sky-400/40 border-b-2 border-slate-950 font-extrabold py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-[0_6px_14px_rgba(0,0,0,0.65)] active:translate-y-0.5"
@@ -3566,6 +3763,72 @@ export default function App() {
                     <RefreshCw className="w-3.5 h-3.5" />
                     {t('forceSyncBtn')}
                   </button>
+                </div>
+
+                <div className={`${CARD_3D} border-t-emerald-400/50 p-4 space-y-3`}>
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-sm font-extrabold text-white flex items-center gap-2">
+                      <Smartphone className="w-4 h-4 text-emerald-400" />
+                      {t('loggedInDevicesTitle')} ({sortedSessions.length})
+                    </h2>
+                  </div>
+                  <p className="text-xs text-slate-400">
+                    {t('loggedInDevicesDesc')}
+                  </p>
+
+                  {sortedSessions.length === 0 ? (
+                    <div className={`${CARD_3D_SUB} p-3 text-xs text-slate-400 text-center`}>
+                      {t('noLoggedInDevices')}
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {sortedSessions.map((sess) => {
+                        const isCurrent = sess.deviceId === deviceId;
+                        const roleIsAdmin = sess.role === 'admin';
+                        return (
+                          <div
+                            key={sess.deviceId}
+                            className={`${CARD_3D_SUB} p-3 flex items-start justify-between gap-2`}
+                          >
+                            <div className="min-w-0 space-y-1">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="text-xs font-extrabold text-white truncate">
+                                  {sess.label || 'Browser Device'}
+                                </span>
+                                <span className={`text-[9px] font-extrabold px-2 py-0.5 rounded-full border ${
+                                  roleIsAdmin
+                                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/35'
+                                    : 'bg-sky-500/15 text-sky-300 border-sky-400/35'
+                                }`}>
+                                  {roleIsAdmin ? t('adminBadge') : t('viewerBadge')}
+                                </span>
+                                {isCurrent && (
+                                  <span className="text-[9px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40">
+                                    {t('thisDeviceBadge')}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[10px] text-slate-400 font-mono truncate">
+                                ID: {sess.deviceId}
+                              </p>
+                              <p className="text-[10px] text-slate-400">
+                                {t('loginTimeLabel')} <span className="text-slate-200">{formatTimestampShort(sess.loggedInAt)}</span> • {t('lastSeenLabel')} <span className="text-emerald-300">{formatTimestampShort(sess.lastSeen)}</span>
+                              </p>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => removeDeviceSessionFromCloud(sess.deviceId)}
+                              className="bg-gradient-to-b from-rose-900/80 to-rose-950 hover:brightness-110 text-rose-200 border-t border-rose-400/35 border-b-2 border-black px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold flex items-center gap-1 shrink-0 shadow-[0_4px_10px_rgba(0,0,0,0.6)] active:translate-y-0.5"
+                            >
+                              <LogOut className="w-3 h-3" />
+                              {t('removeDeviceBtn')}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
                 <div className={`${CARD_3D} border-t-indigo-400/50 p-4 space-y-3`}>
