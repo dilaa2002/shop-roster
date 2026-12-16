@@ -116,6 +116,8 @@ const TRANSLATIONS = {
     session1Title: 'Session 1 (Morning)',
     shiftOnLabel: 'Shift On (In)',
     shiftOffLabel: 'Shift Off (Out)',
+    addSecondShiftBtn: 'Add Second Shift',
+    removeSecondShiftBtn: 'Remove',
     session2Title: 'Session 2 (After Break)',
     breakPrefix: 'Break:',
     reStartLabel: 'Re-Start (In)',
@@ -246,6 +248,8 @@ const TRANSLATIONS = {
     session1Title: 'Session 1 (උදේ වරුව)',
     shiftOnLabel: 'Shift On (In)',
     shiftOffLabel: 'Shift Off (Out)',
+    addSecondShiftBtn: 'Add Second Shift',
+    removeSecondShiftBtn: 'Remove',
     session2Title: 'Session 2 (Break පසු)',
     breakPrefix: 'Break:',
     reStartLabel: 'Re-Start (In)',
@@ -376,6 +380,8 @@ const TRANSLATIONS = {
     session1Title: 'Session 1 (காலை)',
     shiftOnLabel: 'Shift On (In)',
     shiftOffLabel: 'Shift Off (Out)',
+    addSecondShiftBtn: 'Add Second Shift',
+    removeSecondShiftBtn: 'Remove',
     session2Title: 'Session 2 (இடைவேளைக்கு பின்)',
     breakPrefix: 'Break:',
     reStartLabel: 'Re-Start (In)',
@@ -573,7 +579,6 @@ function Time12Picker({ label, value24, onChange24, onClose }) {
         </div>
       </div>
 
-      {/* Quick Time Chips */}
       <div className="flex gap-1.5 overflow-x-auto pb-0.5">
         {QUICK_TIME_PRESETS.map((preset) => {
           const active = value24 === preset.value24;
@@ -694,8 +699,9 @@ export default function App() {
   const [branchFilter, setBranchFilter] = useState('All');
   const [statusMsg, setStatusMsg] = useState('');
 
-  // Tap-to-edit active field: `${staffId}:${field}` e.g. "1:s1In"
   const [editingTimeSlot, setEditingTimeSlot] = useState(null);
+  // Explicitly opened Session 2 cards on current date: { [staffId]: true }
+  const [secondShiftOpenMap, setSecondShiftOpenMap] = useState({});
 
   const [syncRoomId, setSyncRoomId] = useState(() => {
     return localStorage.getItem('shop_sync_room') || 'shop-roster-main';
@@ -764,6 +770,11 @@ export default function App() {
     setTimeout(() => setStatusMsg(''), 3000);
   };
 
+  useEffect(() => {
+    setSecondShiftOpenMap({});
+    setEditingTimeSlot(null);
+  }, [selectedDate]);
+
   const handleLanguageChange = (langCode) => {
     if (!['en', 'si', 'ta'].includes(langCode)) return;
     setAppLang(langCode);
@@ -812,6 +823,7 @@ export default function App() {
     setPassAccessInput('');
     setPassAccessError('');
     setEditingTimeSlot(null);
+    setSecondShiftOpenMap({});
     setUserRole('');
     sessionStorage.removeItem('shop_user_role');
     setPasswordInput('');
@@ -1210,6 +1222,38 @@ export default function App() {
     pushStateToCloud({ rosterData: nextRoster });
   };
 
+  const handleOpenSecondShift = (staff) => {
+    if (!isAdmin) return;
+    setSecondShiftOpenMap((prev) => ({ ...prev, [staff.id]: true }));
+    if (getShift(staff).isOff) {
+      updateShift(staff, 'isOff', false);
+    }
+  };
+
+  const handleRemoveSecondShift = (staff) => {
+    if (!isAdmin) return;
+    setSecondShiftOpenMap((prev) => ({ ...prev, [staff.id]: false }));
+    if (editingTimeSlot === `${staff.id}:s2In` || editingTimeSlot === `${staff.id}:s2Out`) {
+      setEditingTimeSlot(null);
+    }
+    const dateData = rosterData[selectedDate] || {};
+    const currentShift = getShift(staff, selectedDate);
+    const updated = {
+      ...currentShift,
+      s2In: '',
+      s2Out: ''
+    };
+    const nextRoster = {
+      ...rosterData,
+      [selectedDate]: {
+        ...dateData,
+        [staff.id]: updated
+      }
+    };
+    setRosterData(nextRoster);
+    pushStateToCloud({ rosterData: nextRoster });
+  };
+
   const copyPreviousDayRoster = () => {
     if (!isAdmin) return;
     const prevDate = getPreviousDateStr(selectedDate);
@@ -1244,6 +1288,7 @@ export default function App() {
     };
 
     setRosterData(nextRoster);
+    setSecondShiftOpenMap({});
     pushStateToCloud({ rosterData: nextRoster });
     showToast(`${prevDate} -> ${selectedDate}`);
   };
@@ -1255,10 +1300,13 @@ export default function App() {
 
     if (type === 'full') {
       updatedShift = { ...currentShift, s1In: '05:30', s1Out: '21:00', s2In: '', s2Out: '', isOff: false };
+      setSecondShiftOpenMap((prev) => ({ ...prev, [staff.id]: false }));
     } else if (type === 'split3') {
       updatedShift = { ...currentShift, s1In: '05:30', s1Out: '13:00', s2In: '16:00', s2Out: '21:00', isOff: false };
+      setSecondShiftOpenMap((prev) => ({ ...prev, [staff.id]: true }));
     } else if (type === 'off') {
       updatedShift = { ...currentShift, s1In: '', s1Out: '', s2In: '', s2Out: '', isOff: true };
+      setSecondShiftOpenMap((prev) => ({ ...prev, [staff.id]: false }));
     }
 
     if (editingTimeSlot && editingTimeSlot.startsWith(`${staff.id}:`)) {
@@ -2718,6 +2766,8 @@ export default function App() {
                 const shift = getShift(staff);
                 const stats = getDailyStats(shift);
                 const isSplitBranch = !shift.isOff && shift.s1Branch !== shift.s2Branch && (shift.s2In || shift.s2Out);
+                const hasSecondShiftData = Boolean(shift.s2In || shift.s2Out);
+                const showSecondShift = !shift.isOff && (hasSecondShiftData || Boolean(secondShiftOpenMap[staff.id]));
 
                 return (
                   <div
@@ -2807,39 +2857,58 @@ export default function App() {
                               </div>
                             </div>
 
-                            <div className={`${CARD_3D_SUB} p-2.5 space-y-2`}>
-                              <div className="flex justify-between items-center gap-2 flex-wrap">
-                                <span className="text-[11px] text-slate-200 font-bold flex items-center gap-1">
-                                  <Coffee className="w-3 h-3 text-amber-400" />
-                                  {t('session2Title')}
-                                </span>
+                            {!showSecondShift ? (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenSecondShift(staff)}
+                                className="w-full py-2 px-3 rounded-xl bg-gradient-to-b from-slate-800/90 to-slate-950 hover:from-slate-800 hover:to-slate-900 text-amber-300 border-t border-amber-400/35 border-b-2 border-black text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-[0_5px_12px_rgba(0,0,0,0.55)] active:translate-y-0.5 transition-all"
+                              >
+                                <Plus className="w-3.5 h-3.5 text-amber-400" />
+                                {t('addSecondShiftBtn')}
+                              </button>
+                            ) : (
+                              <div className={`${CARD_3D_SUB} p-2.5 space-y-2 border-amber-500/25`}>
+                                <div className="flex justify-between items-center gap-2 flex-wrap">
+                                  <span className="text-[11px] text-slate-200 font-bold flex items-center gap-1">
+                                    <Coffee className="w-3 h-3 text-amber-400" />
+                                    {t('session2Title')}
+                                  </span>
 
-                                <div className="flex items-center gap-2">
-                                  {stats.breakHours > 0 && (
-                                    <span className="text-[10px] text-amber-300 font-bold bg-amber-500/15 px-1.5 py-0.5 rounded border border-amber-500/30">
-                                      {t('breakPrefix')} {formatHours(stats.breakHours)}
-                                    </span>
-                                  )}
-                                  <div className="flex items-center gap-1">
-                                    <MapPin className="w-3 h-3 text-emerald-400" />
-                                    <select
-                                      value={shift.s2Branch}
-                                      onChange={(e) => updateShift(staff, 's2Branch', e.target.value)}
-                                      className={`${INPUT_3D} text-emerald-300 text-[11px] font-bold px-2 py-1`}
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    {stats.breakHours > 0 && (
+                                      <span className="text-[10px] text-amber-300 font-bold bg-amber-500/15 px-1.5 py-0.5 rounded border border-amber-500/30">
+                                        {t('breakPrefix')} {formatHours(stats.breakHours)}
+                                      </span>
+                                    )}
+                                    <div className="flex items-center gap-1">
+                                      <MapPin className="w-3 h-3 text-emerald-400" />
+                                      <select
+                                        value={shift.s2Branch}
+                                        onChange={(e) => updateShift(staff, 's2Branch', e.target.value)}
+                                        className={`${INPUT_3D} text-emerald-300 text-[11px] font-bold px-2 py-1`}
+                                      >
+                                        {BRANCHES.map(b => (
+                                          <option key={b} value={b}>{b}</option>
+                                        ))}
+                                      </select>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRemoveSecondShift(staff)}
+                                      className="text-[10px] font-bold text-rose-300 hover:text-rose-200 bg-rose-950/70 border border-rose-500/30 px-2 py-0.5 rounded-md flex items-center gap-0.5"
                                     >
-                                      {BRANCHES.map(b => (
-                                        <option key={b} value={b}>{b}</option>
-                                      ))}
-                                    </select>
+                                      <X className="w-3 h-3" />
+                                      {t('removeSecondShiftBtn')}
+                                    </button>
                                   </div>
                                 </div>
-                              </div>
 
-                              <div className="space-y-1.5">
-                                {renderTapToEditTimeRow(staff, 's2In', t('reStartLabel'), shift.s2In, 'amber')}
-                                {renderTapToEditTimeRow(staff, 's2Out', t('finalOffLabel'), shift.s2Out, 'amber')}
+                                <div className="space-y-1.5">
+                                  {renderTapToEditTimeRow(staff, 's2In', t('reStartLabel'), shift.s2In, 'amber')}
+                                  {renderTapToEditTimeRow(staff, 's2Out', t('finalOffLabel'), shift.s2Out, 'amber')}
+                                </div>
                               </div>
-                            </div>
+                            )}
                           </div>
                         )}
                       </>
