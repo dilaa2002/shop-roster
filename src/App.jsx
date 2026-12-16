@@ -36,6 +36,7 @@ import { db } from './firebase';
 const BRANCHES = ['Dhalugama', 'Kelaniya', 'Jude Place'];
 const ROLES = ['Supervisor', 'Cashier', 'Staff', 'Training'];
 const NORMAL_WORK_HOURS = 8;
+const DEV_ACCESS_PASSCODE = '2002528';
 
 const VECTOR_POSTERS = [
   { id: 'emerald_pro', label: '01. Emerald Pro', bgStart: '#040907', bgMid: '#071b14', bgEnd: '#030706', accent: '#10b981' },
@@ -126,6 +127,12 @@ const TRANSLATIONS = {
     languageDesc: 'Switch between Sinhala, Tamil, and English.',
     passwordsTitle: 'Admin & Viewer Passwords',
     passwordsDesc: 'Set separate passwords for Admin (Edit) and Viewer (View Only) (Default Admin: 1234, Default Viewer: 0000).',
+    devAccessOnlyTitle: 'Developer Access Only',
+    devAccessOnlyDesc: 'Enter developer access password to change Admin & Viewer passwords.',
+    devAccessPlaceholder: 'Enter developer access password',
+    devAccessUnlockBtn: 'Unlock',
+    devAccessWrongPass: 'Incorrect developer access password.',
+    devAccessLockBtn: 'Lock',
     newAdminPlaceholder: 'New Admin Password (min 4 chars)',
     newViewerPlaceholder: 'New Viewer Password (min 4 chars)',
     savePasswordsBtn: 'Save Passwords',
@@ -245,6 +252,12 @@ const TRANSLATIONS = {
     languageDesc: 'සිංහල, දෙමළ සහ ඉංග්‍රීසි භාෂා අතර මාරු වන්න.',
     passwordsTitle: 'Admin & Viewer Passwords',
     passwordsDesc: 'Admin සහ Viewer සඳහා වෙනම passwords සකසන්න (Default Admin: 1234, Default Viewer: 0000).',
+    devAccessOnlyTitle: 'Developer Access Only',
+    devAccessOnlyDesc: 'Admin & Viewer passwords වෙනස් කිරීමට developer access password එක ඇතුළත් කරන්න.',
+    devAccessPlaceholder: 'Developer access password ඇතුළත් කරන්න',
+    devAccessUnlockBtn: 'Unlock',
+    devAccessWrongPass: 'Developer access password එක වැරදියි.',
+    devAccessLockBtn: 'Lock',
     newAdminPlaceholder: 'New Admin Password (min 4 chars)',
     newViewerPlaceholder: 'New Viewer Password (min 4 chars)',
     savePasswordsBtn: 'Save Passwords',
@@ -364,6 +377,12 @@ const TRANSLATIONS = {
     languageDesc: 'சிங்களம், தமிழ் மற்றும் ஆங்கிலம் இடையே மாற்றவும்.',
     passwordsTitle: 'Admin & Viewer Passwords',
     passwordsDesc: 'Admin மற்றும் Viewer கடவுச்சொற்களை அமைக்கவும் (Default Admin: 1234, Default Viewer: 0000).',
+    devAccessOnlyTitle: 'Developer Access Only',
+    devAccessOnlyDesc: 'Admin & Viewer கடவுச்சொற்களை மாற்ற developer access கடவுச்சொல்லை உள்ளிடவும்.',
+    devAccessPlaceholder: 'Developer access கடவுச்சொல்லை உள்ளிடவும்',
+    devAccessUnlockBtn: 'Unlock',
+    devAccessWrongPass: 'தவறான developer access கடவுச்சொல்.',
+    devAccessLockBtn: 'Lock',
     newAdminPlaceholder: 'New Admin Password (min 4 chars)',
     newViewerPlaceholder: 'New Viewer Password (min 4 chars)',
     savePasswordsBtn: 'Save Passwords',
@@ -406,7 +425,7 @@ const TRANSLATIONS = {
     toastBackupExported: 'Backup கோப்பு பதிவிறக்கப்பட்டது.',
     toastBackupImported: 'Backup மீட்டமைக்கப்பட்டது.',
     toastStaffAdded: 'ஊழியர் சேர்க்கப்பட்டார்.',
-    toastForceSynced: 'Cloud உடன் ஒத்திசைக்கப்பட்டது.'
+    toastForceSynced: 'Cloud உடன் ஒத்திசைப்பட்டது.'
   }
 };
 
@@ -557,6 +576,10 @@ export default function App() {
   const [newAdminPassInput, setNewAdminPassInput] = useState('');
   const [newViewerPassInput, setNewViewerPassInput] = useState('');
 
+  const [isPassSectionUnlocked, setIsPassSectionUnlocked] = useState(false);
+  const [passAccessInput, setPassAccessInput] = useState('');
+  const [passAccessError, setPassAccessError] = useState('');
+
   const isUnlocked = userRole === 'admin' || userRole === 'viewer';
   const isAdmin = userRole === 'admin';
   const isViewer = userRole === 'viewer';
@@ -650,6 +673,14 @@ export default function App() {
     }
   }, [isViewer, activeTab]);
 
+  useEffect(() => {
+    if (!isAdmin || activeTab !== 'settings') {
+      setIsPassSectionUnlocked(false);
+      setPassAccessInput('');
+      setPassAccessError('');
+    }
+  }, [isAdmin, activeTab]);
+
   const handleLoginSubmit = (e) => {
     e.preventDefault();
     if (passwordInput === adminPassword) {
@@ -671,6 +702,9 @@ export default function App() {
   };
 
   const handleLockApp = () => {
+    setIsPassSectionUnlocked(false);
+    setPassAccessInput('');
+    setPassAccessError('');
     setUserRole('');
     sessionStorage.removeItem('shop_user_role');
     setPasswordInput('');
@@ -701,7 +735,22 @@ export default function App() {
     }
   };
 
+  const handleUnlockPasswordSection = () => {
+    if (passAccessInput.trim() === DEV_ACCESS_PASSCODE) {
+      setIsPassSectionUnlocked(true);
+      setPassAccessInput('');
+      setPassAccessError('');
+    } else {
+      setPassAccessError(t('devAccessWrongPass'));
+    }
+  };
+
   const handleSavePasswords = () => {
+    if (!isPassSectionUnlocked) {
+      setPassAccessError(t('devAccessWrongPass'));
+      return;
+    }
+
     const nextAdmin = newAdminPassInput.trim() || adminPassword;
     const nextViewer = newViewerPassInput.trim() || viewerPassword;
 
@@ -3026,290 +3075,375 @@ export default function App() {
         )}
 
         {activeTab === 'settings' && isAdmin && (
-          <div className="space-y-4">
-            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-emerald-500/35 space-y-3">
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <Languages className="w-4 h-4 text-emerald-400" />
-                {t('languageTitle')}
-              </h2>
-              <p className="text-xs text-slate-400">
-                {t('languageDesc')}
-              </p>
-              <div className="grid grid-cols-3 gap-2">
-                {[
-                  { code: 'si', label: 'සිංහල' },
-                  { code: 'ta', label: 'தமிழ்' },
-                  { code: 'en', label: 'English' }
-                ].map(item => (
-                  <button
-                    key={item.code}
-                    type="button"
-                    onClick={() => handleLanguageChange(item.code)}
-                    className={`py-2 px-3 rounded-lg text-xs font-bold border transition-all ${
-                      appLang === item.code
-                        ? 'bg-emerald-600 text-white border-emerald-400 shadow'
-                        : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <Lock className="w-4 h-4 text-emerald-400" />
-                {t('passwordsTitle')}
-              </h2>
-              <p className="text-xs text-slate-400">
-                {t('passwordsDesc')}
-              </p>
-              <input
-                type="password"
-                value={newAdminPassInput}
-                onChange={(e) => setNewAdminPassInput(e.target.value)}
-                placeholder={t('newAdminPlaceholder')}
-                className="w-full bg-slate-800 text-white text-xs px-3 py-2 rounded-lg border border-slate-700"
-              />
-              <input
-                type="password"
-                value={newViewerPassInput}
-                onChange={(e) => setNewViewerPassInput(e.target.value)}
-                placeholder={t('newViewerPlaceholder')}
-                className="w-full bg-slate-800 text-white text-xs px-3 py-2 rounded-lg border border-slate-700"
-              />
-              <button
-                type="button"
-                onClick={handleSavePasswords}
-                className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 px-3 rounded-lg text-xs"
-              >
-                {t('savePasswordsBtn')}
-              </button>
-            </div>
-
-            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-emerald-500/35 space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-bold text-white flex items-center gap-2">
-                  <Cloud className="w-4 h-4 text-emerald-400" />
-                  {t('cloudSyncTitle')}
-                </h2>
-                <span className={`text-[10px] px-2 py-0.5 rounded-full border font-bold ${syncBadge.cls}`}>
-                  {syncBadge.label}
+          <div className="space-y-5">
+            {/* 01. Access & Language */}
+            <div className="space-y-2.5">
+              <div className="px-1 flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                  01 • Access & Language
                 </span>
               </div>
-              <p className="text-xs text-slate-400">
-                {t('cloudSyncDesc')}
-              </p>
 
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={syncRoomInput}
-                  onChange={(e) => setSyncRoomInput(e.target.value)}
-                  placeholder="shop-roster-main"
-                  className="flex-1 bg-slate-800 text-white text-xs font-mono px-3 py-2 rounded-lg border border-slate-700"
-                />
-                <button
-                  type="button"
-                  onClick={handleApplySyncRoom}
-                  className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3.5 py-2 rounded-lg text-xs"
-                >
-                  {t('connectBtn')}
-                </button>
+              <div className="bg-slate-900/90 backdrop-blur-md p-4 rounded-2xl border border-slate-800 space-y-3">
+                <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                  <Languages className="w-4 h-4 text-emerald-400" />
+                  {t('languageTitle')}
+                </h2>
+                <p className="text-xs text-slate-400">
+                  {t('languageDesc')}
+                </p>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { code: 'si', label: 'සිංහල' },
+                    { code: 'ta', label: 'தமிழ்' },
+                    { code: 'en', label: 'English' }
+                  ].map(item => (
+                    <button
+                      key={item.code}
+                      type="button"
+                      onClick={() => handleLanguageChange(item.code)}
+                      className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all ${
+                        appLang === item.code
+                          ? 'bg-emerald-600 text-white border-emerald-400 shadow'
+                          : 'bg-slate-800/90 text-slate-300 border-slate-700 hover:bg-slate-700'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  pushStateToCloud();
-                  showToast(t('toastForceSynced'));
-                }}
-                className="w-full bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-bold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                {t('forceSyncBtn')}
-              </button>
-            </div>
+              <div className="bg-slate-900/90 backdrop-blur-md p-4 rounded-2xl border border-slate-800 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                    <Lock className="w-4 h-4 text-emerald-400" />
+                    {t('passwordsTitle')}
+                  </h2>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                    {t('devAccessOnlyTitle')}
+                  </span>
+                </div>
 
-            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <Download className="w-4 h-4 text-emerald-400" />
-                {t('backupTitle')}
-              </h2>
-              <p className="text-xs text-slate-400">
-                {t('backupDesc')}
-              </p>
+                <p className="text-xs text-slate-400">
+                  {t('passwordsDesc')}
+                </p>
 
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={handleExportBackup}
-                  className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5"
-                >
-                  <Download className="w-4 h-4" />
-                  {t('exportBackupBtn')}
-                </button>
-
-                <label className="bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-bold py-2.5 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 cursor-pointer">
-                  <Upload className="w-4 h-4" />
-                  {t('importBackupBtn')}
-                  <input
-                    type="file"
-                    accept="application/json,.json"
-                    onChange={handleImportBackup}
-                    className="hidden"
-                  />
-                </label>
-              </div>
-            </div>
-
-            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <Store className="w-4 h-4 text-emerald-400" />
-                {t('shopIdentityTitle')}
-              </h2>
-
-              <div>
-                <label className="text-xs text-slate-400 block mb-1">{t('shopNameLabel')}</label>
-                <input
-                  type="text"
-                  value={shopName}
-                  onChange={(e) => {
-                    setShopName(e.target.value);
-                    pushStateToCloud({ shopName: e.target.value });
-                  }}
-                  placeholder="Shop Name"
-                  className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
-                />
-              </div>
-
-              <div className="flex items-center gap-3 pt-1">
-                {shopLogo ? (
-                  <img
-                    src={shopLogo}
-                    alt="Preview"
-                    className="w-14 h-14 rounded-xl object-cover border border-emerald-500/50 shrink-0"
-                  />
+                {!isPassSectionUnlocked ? (
+                  <div className="bg-slate-950/75 border border-slate-800 rounded-xl p-3 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-amber-300">{t('devAccessOnlyTitle')}</span>
+                      <Lock className="w-3.5 h-3.5 text-amber-400" />
+                    </div>
+                    <p className="text-[11px] text-slate-400">
+                      {t('devAccessOnlyDesc')}
+                    </p>
+                    <div className="flex gap-2">
+                      <input
+                        type="password"
+                        value={passAccessInput}
+                        onChange={(e) => {
+                          setPassAccessInput(e.target.value);
+                          if (passAccessError) setPassAccessError('');
+                        }}
+                        placeholder={t('devAccessPlaceholder')}
+                        className="flex-1 bg-slate-800 text-white text-xs px-3 py-2 rounded-xl border border-slate-700 focus:outline-none focus:border-emerald-500"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleUnlockPasswordSection}
+                        className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3.5 py-2 rounded-xl text-xs shrink-0"
+                      >
+                        {t('devAccessUnlockBtn')}
+                      </button>
+                    </div>
+                    {passAccessError && (
+                      <p className="text-[11px] text-rose-400 font-medium">{passAccessError}</p>
+                    )}
+                  </div>
                 ) : (
-                  <div className="w-14 h-14 rounded-xl bg-slate-800 border border-dashed border-slate-600 flex items-center justify-center text-slate-500 shrink-0">
-                    <Store className="w-6 h-6" />
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-3 py-2">
+                      <span className="text-[11px] font-bold text-emerald-300">{t('devAccessOnlyTitle')} • Unlocked</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsPassSectionUnlocked(false);
+                          setPassAccessInput('');
+                          setPassAccessError('');
+                        }}
+                        className="text-[11px] font-bold text-slate-300 hover:text-white underline"
+                      >
+                        {t('devAccessLockBtn')}
+                      </button>
+                    </div>
+
+                    <input
+                      type="password"
+                      value={newAdminPassInput}
+                      onChange={(e) => setNewAdminPassInput(e.target.value)}
+                      placeholder={t('newAdminPlaceholder')}
+                      className="w-full bg-slate-800 text-white text-xs px-3 py-2.5 rounded-xl border border-slate-700 focus:outline-none focus:border-emerald-500"
+                    />
+                    <input
+                      type="password"
+                      value={newViewerPassInput}
+                      onChange={(e) => setNewViewerPassInput(e.target.value)}
+                      placeholder={t('newViewerPlaceholder')}
+                      className="w-full bg-slate-800 text-white text-xs px-3 py-2.5 rounded-xl border border-slate-700 focus:outline-none focus:border-emerald-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleSavePasswords}
+                      className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-3 rounded-xl text-xs transition-all"
+                    >
+                      {t('savePasswordsBtn')}
+                    </button>
                   </div>
                 )}
+              </div>
+            </div>
 
-                <div className="flex-1 flex gap-2">
-                  <label className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 px-3 rounded-lg text-xs text-center cursor-pointer flex items-center justify-center gap-1.5">
+            {/* 02. Cloud Sync & Backup */}
+            <div className="space-y-2.5">
+              <div className="px-1 flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                  02 • Cloud Sync & Backup
+                </span>
+              </div>
+
+              <div className="bg-slate-900/90 backdrop-blur-md p-4 rounded-2xl border border-slate-800 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                    <Cloud className="w-4 h-4 text-emerald-400" />
+                    {t('cloudSyncTitle')}
+                  </h2>
+                  <span className={`text-[10px] px-2 py-0.5 rounded-full border font-bold ${syncBadge.cls}`}>
+                    {syncBadge.label}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-400">
+                  {t('cloudSyncDesc')}
+                </p>
+
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={syncRoomInput}
+                    onChange={(e) => setSyncRoomInput(e.target.value)}
+                    placeholder="shop-roster-main"
+                    className="flex-1 bg-slate-800 text-white text-xs font-mono px-3 py-2 rounded-xl border border-slate-700"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleApplySyncRoom}
+                    className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3.5 py-2 rounded-xl text-xs"
+                  >
+                    {t('connectBtn')}
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    pushStateToCloud();
+                    showToast(t('toastForceSynced'));
+                  }}
+                  className="w-full bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-bold py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  {t('forceSyncBtn')}
+                </button>
+              </div>
+
+              <div className="bg-slate-900/90 backdrop-blur-md p-4 rounded-2xl border border-slate-800 space-y-3">
+                <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                  <Download className="w-4 h-4 text-emerald-400" />
+                  {t('backupTitle')}
+                </h2>
+                <p className="text-xs text-slate-400">
+                  {t('backupDesc')}
+                </p>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={handleExportBackup}
+                    className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5"
+                  >
+                    <Download className="w-4 h-4" />
+                    {t('exportBackupBtn')}
+                  </button>
+
+                  <label className="bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+                    <Upload className="w-4 h-4" />
+                    {t('importBackupBtn')}
+                    <input
+                      type="file"
+                      accept="application/json,.json"
+                      onChange={handleImportBackup}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            {/* 03. Shop & Theme */}
+            <div className="space-y-2.5">
+              <div className="px-1 flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                  03 • Shop & Theme
+                </span>
+              </div>
+
+              <div className="bg-slate-900/90 backdrop-blur-md p-4 rounded-2xl border border-slate-800 space-y-3">
+                <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                  <Store className="w-4 h-4 text-emerald-400" />
+                  {t('shopIdentityTitle')}
+                </h2>
+
+                <div>
+                  <label className="text-xs text-slate-400 block mb-1">{t('shopNameLabel')}</label>
+                  <input
+                    type="text"
+                    value={shopName}
+                    onChange={(e) => {
+                      setShopName(e.target.value);
+                      pushStateToCloud({ shopName: e.target.value });
+                    }}
+                    placeholder="Shop Name"
+                    className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-xl border border-slate-700"
+                  />
+                </div>
+
+                <div className="flex items-center gap-3 pt-1">
+                  {shopLogo ? (
+                    <img
+                      src={shopLogo}
+                      alt="Preview"
+                      className="w-14 h-14 rounded-xl object-cover border border-emerald-500/50 shrink-0"
+                    />
+                  ) : (
+                    <div className="w-14 h-14 rounded-xl bg-slate-800 border border-dashed border-slate-600 flex items-center justify-center text-slate-500 shrink-0">
+                      <Store className="w-6 h-6" />
+                    </div>
+                  )}
+
+                  <div className="flex-1 flex gap-2">
+                    <label className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 px-3 rounded-xl text-xs text-center cursor-pointer flex items-center justify-center gap-1.5">
+                      <ImageIcon className="w-4 h-4" />
+                      {shopLogo ? t('changeLogoBtn') : t('uploadLogoBtn')}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleLogoUpload}
+                        className="hidden"
+                      />
+                    </label>
+
+                    {shopLogo && (
+                      <button
+                        onClick={removeShopLogo}
+                        className="bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 border border-rose-500/30 px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-slate-900/90 backdrop-blur-md p-4 rounded-2xl border border-slate-800 space-y-3">
+                <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-emerald-400" />
+                  {t('posterStylesTitle')}
+                </h2>
+                <div className="grid grid-cols-2 gap-2">
+                  {VECTOR_POSTERS.map(poster => (
+                    <button
+                      key={poster.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedPosterId(poster.id);
+                        pushStateToCloud({ selectedPosterId: poster.id });
+                      }}
+                      className={`py-2 px-2.5 rounded-xl text-xs font-bold border text-left transition-all ${
+                        selectedPosterId === poster.id
+                          ? 'bg-slate-800 text-white border-emerald-400'
+                          : 'bg-slate-950/70 text-slate-300 border-slate-800'
+                      }`}
+                    >
+                      {poster.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="bg-slate-900/90 backdrop-blur-md p-4 rounded-2xl border border-slate-800 space-y-3">
+                <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                  <ImageIcon className="w-4 h-4 text-emerald-400" />
+                  {t('bgPhotoTitle')}
+                </h2>
+                <p className="text-xs text-slate-400">
+                  {t('bgPhotoDesc')}
+                </p>
+
+                <div className="flex gap-2">
+                  <label className="flex-1 bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 font-semibold py-2.5 px-3 rounded-xl text-xs text-center cursor-pointer flex items-center justify-center gap-1.5">
                     <ImageIcon className="w-4 h-4" />
-                    {shopLogo ? t('changeLogoBtn') : t('uploadLogoBtn')}
+                    {bgImage ? t('changeBgBtn') : t('chooseBgBtn')}
                     <input
                       type="file"
                       accept="image/*"
-                      onChange={handleLogoUpload}
+                      onChange={handleBgUpload}
                       className="hidden"
                     />
                   </label>
 
-                  {shopLogo && (
+                  {bgImage && (
                     <button
-                      onClick={removeShopLogo}
-                      className="bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 border border-rose-500/30 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1"
+                      onClick={removeBgImage}
+                      className="bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 border border-rose-500/30 px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1"
                     >
-                      <X className="w-4 h-4" />
+                      <X className="w-4 h-4" /> {t('removeBtn')}
                     </button>
                   )}
                 </div>
-              </div>
-            </div>
-
-            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-emerald-400" />
-                {t('posterStylesTitle')}
-              </h2>
-              <div className="grid grid-cols-2 gap-2">
-                {VECTOR_POSTERS.map(poster => (
-                  <button
-                    key={poster.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedPosterId(poster.id);
-                      pushStateToCloud({ selectedPosterId: poster.id });
-                    }}
-                    className={`py-2 px-2.5 rounded-lg text-xs font-bold border text-left transition-all ${
-                      selectedPosterId === poster.id
-                        ? 'bg-slate-800 text-white border-emerald-400'
-                        : 'bg-slate-950/70 text-slate-300 border-slate-800'
-                    }`}
-                  >
-                    {poster.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <ImageIcon className="w-4 h-4 text-emerald-400" />
-                {t('bgPhotoTitle')}
-              </h2>
-              <p className="text-xs text-slate-400">
-                {t('bgPhotoDesc')}
-              </p>
-
-              <div className="flex gap-2">
-                <label className="flex-1 bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 font-semibold py-2.5 px-3 rounded-lg text-xs text-center cursor-pointer flex items-center justify-center gap-1.5">
-                  <ImageIcon className="w-4 h-4" />
-                  {bgImage ? t('changeBgBtn') : t('chooseBgBtn')}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleBgUpload}
-                    className="hidden"
-                  />
-                </label>
 
                 {bgImage && (
-                  <button
-                    onClick={removeBgImage}
-                    className="bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 border border-rose-500/30 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1"
-                  >
-                    <X className="w-4 h-4" /> {t('removeBtn')}
-                  </button>
+                  <div className="pt-2 space-y-1.5">
+                    <div className="flex justify-between text-xs text-slate-300">
+                      <span>{t('bgDarknessLabel')}</span>
+                      <span className="font-bold text-emerald-400">{bgOverlay}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="20"
+                      max="95"
+                      value={bgOverlay}
+                      onChange={(e) => setBgOverlay(Number(e.target.value))}
+                      className="w-full accent-emerald-500"
+                    />
+                  </div>
                 )}
               </div>
 
-              {bgImage && (
-                <div className="pt-2 space-y-1.5">
-                  <div className="flex justify-between text-xs text-slate-300">
-                    <span>{t('bgDarknessLabel')}</span>
-                    <span className="font-bold text-emerald-400">{bgOverlay}%</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="20"
-                    max="95"
-                    value={bgOverlay}
-                    onChange={(e) => setBgOverlay(Number(e.target.value))}
-                    className="w-full accent-emerald-500"
-                  />
+              <div className="bg-gradient-to-br from-slate-900/95 to-slate-800/95 backdrop-blur-md p-5 rounded-2xl border border-emerald-500/30 text-center space-y-2 shadow-lg">
+                <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-emerald-500/10 text-emerald-400 mb-1">
+                  <Code2 className="w-5 h-5" />
                 </div>
-              )}
-            </div>
-
-            <div className="bg-gradient-to-br from-slate-900/90 to-slate-800/90 backdrop-blur-md p-5 rounded-xl border border-emerald-500/30 text-center space-y-2 shadow-lg">
-              <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-emerald-500/10 text-emerald-400 mb-1">
-                <Code2 className="w-5 h-5" />
-              </div>
-              <p className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">{t('developedByLabel')}</p>
-              <h3 className="text-base font-bold text-white tracking-wide">RUMESH DILSHAN EKANAYAKE</h3>
-              <div className="pt-1">
-                <a
-                  href="tel:0701418815"
-                  className="inline-flex items-center gap-2 bg-slate-950/80 hover:bg-slate-950 text-emerald-400 font-semibold text-sm px-4 py-2 rounded-full border border-slate-700"
-                >
-                  <Phone className="w-4 h-4" />
-                  0701418815
-                </a>
+                <p className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">{t('developedByLabel')}</p>
+                <h3 className="text-base font-bold text-white tracking-wide">RUMESH DILSHAN EKANAYAKE</h3>
+                <div className="pt-1">
+                  <a
+                    href="tel:0701418815"
+                    className="inline-flex items-center gap-2 bg-slate-950/80 hover:bg-slate-950 text-emerald-400 font-semibold text-sm px-4 py-2 rounded-full border border-slate-700"
+                  >
+                    <Phone className="w-4 h-4" />
+                    0701418815
+                  </a>
+                </div>
               </div>
             </div>
           </div>
