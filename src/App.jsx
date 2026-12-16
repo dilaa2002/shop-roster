@@ -53,6 +53,15 @@ const INPUT_3D =
 const BTN_3D_EMERALD =
   'bg-gradient-to-b from-emerald-400 via-emerald-500 to-emerald-700 hover:from-emerald-300 hover:to-emerald-600 text-slate-950 font-extrabold border-t border-emerald-200/70 border-b-2 border-emerald-900 shadow-[0_7px_16px_-3px_rgba(16,185,129,0.5),inset_0_1px_0_rgba(255,255,255,0.45)] active:translate-y-0.5 transition-all';
 
+const QUICK_TIME_PRESETS = [
+  { label: '5:30 AM', value24: '05:30' },
+  { label: '8:00 AM', value24: '08:00' },
+  { label: '1:00 PM', value24: '13:00' },
+  { label: '4:00 PM', value24: '16:00' },
+  { label: '6:00 PM', value24: '18:00' },
+  { label: '9:00 PM', value24: '21:00' }
+];
+
 const VECTOR_POSTERS = [
   { id: 'emerald_pro', label: '01. Emerald Pro', bgStart: '#040907', bgMid: '#071b14', bgEnd: '#030706', accent: '#10b981' },
   { id: 'noir_gold', label: '02. Noir Gold', bgStart: '#070604', bgMid: '#1d1607', bgEnd: '#050402', accent: '#f59e0b' },
@@ -111,6 +120,8 @@ const TRANSLATIONS = {
     breakPrefix: 'Break:',
     reStartLabel: 'Re-Start (In)',
     finalOffLabel: 'Final Off (Out)',
+    tapToSet: 'Tap to set',
+    doneBtn: 'Done',
     notAssigned: 'Shift Not Assigned',
     selectMonthLabel: 'Select Month:',
     individualReportLabel: 'Select Staff (Individual Monthly Report):',
@@ -239,6 +250,8 @@ const TRANSLATIONS = {
     breakPrefix: 'Break:',
     reStartLabel: 'Re-Start (In)',
     finalOffLabel: 'Final Off (Out)',
+    tapToSet: 'Tap කරන්න',
+    doneBtn: 'හරි',
     notAssigned: 'Shift Not Assigned',
     selectMonthLabel: 'මාසය තෝරන්න:',
     individualReportLabel: 'සේවකයා තෝරන්න (වෙනම Monthly Report):',
@@ -367,6 +380,8 @@ const TRANSLATIONS = {
     breakPrefix: 'Break:',
     reStartLabel: 'Re-Start (In)',
     finalOffLabel: 'Final Off (Out)',
+    tapToSet: 'தட்டவும்',
+    doneBtn: 'முடிந்தது',
     notAssigned: 'Shift Not Assigned',
     selectMonthLabel: 'மாதத்தைத் தேர்ந்தெடுக்கவும்:',
     individualReportLabel: 'ஊழியரைத் தேர்ந்தெடுக்கவும் (தனிப்பட்ட அறிக்கை):',
@@ -484,6 +499,16 @@ const buildTime24From12 = (h12, min, period) => {
   return `${String(hour).padStart(2, '0')}:${minute}`;
 };
 
+const shiftTimeByMinutes24 = (time24, deltaMins) => {
+  const base = time24 && time24.includes(':') ? time24 : '08:00';
+  const [h, m] = base.split(':').map(Number);
+  if (Number.isNaN(h) || Number.isNaN(m)) return '08:00';
+  const total = (((h * 60 + m + deltaMins) % (24 * 60)) + 24 * 60) % (24 * 60);
+  const nh = Math.floor(total / 60);
+  const nm = total % 60;
+  return `${String(nh).padStart(2, '0')}:${String(nm).padStart(2, '0')}`;
+};
+
 const getPreviousDateStr = (dateStr) => {
   if (!dateStr) return '';
   const parts = dateStr.split('-').map(Number);
@@ -495,7 +520,7 @@ const getPreviousDateStr = (dateStr) => {
   return `${y}-${m}-${d}`;
 };
 
-function Time12Picker({ label, value24, onChange24 }) {
+function Time12Picker({ label, value24, onChange24, onClose }) {
   const { h12, min, period } = parseTime24To12(value24);
 
   const handleHourChange = (newH12) => {
@@ -523,18 +548,71 @@ function Time12Picker({ label, value24, onChange24 }) {
   };
 
   return (
-    <div className={`${CARD_3D_SUB} p-2.5`}>
-      <div className="flex items-center justify-between mb-1.5">
-        <label className="text-[10px] text-slate-300 font-semibold tracking-wide">{label}</label>
-        {value24 && (
-          <button
-            type="button"
-            onClick={() => onChange24('')}
-            className="text-[10px] text-rose-400 hover:underline font-semibold"
-          >
-            Clear
-          </button>
-        )}
+    <div className={`${CARD_3D_SUB} p-2.5 space-y-2 border-emerald-500/30`}>
+      <div className="flex items-center justify-between">
+        <label className="text-[11px] text-emerald-300 font-extrabold tracking-wide">{label}</label>
+        <div className="flex items-center gap-2">
+          {value24 && (
+            <button
+              type="button"
+              onClick={() => onChange24('')}
+              className="text-[10px] text-rose-400 hover:underline font-bold"
+            >
+              Clear
+            </button>
+          )}
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 px-2 py-0.5 rounded-md font-extrabold"
+            >
+              Done
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Quick Time Chips */}
+      <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+        {QUICK_TIME_PRESETS.map((preset) => {
+          const active = value24 === preset.value24;
+          return (
+            <button
+              key={preset.value24}
+              type="button"
+              onClick={() => onChange24(preset.value24)}
+              className={`text-[10px] px-2 py-1 rounded-lg font-extrabold whitespace-nowrap transition-all ${
+                active
+                  ? 'bg-emerald-400 text-slate-950 shadow-[0_3px_10px_rgba(16,185,129,0.45)]'
+                  : 'bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-emerald-300'
+              }`}
+            >
+              {preset.label}
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => onChange24(shiftTimeByMinutes24(value24, -15))}
+          className="text-[10px] px-2 py-1 rounded-lg font-extrabold whitespace-nowrap bg-slate-800 text-amber-300 border border-amber-500/30"
+        >
+          -15m
+        </button>
+        <button
+          type="button"
+          onClick={() => onChange24(shiftTimeByMinutes24(value24, 15))}
+          className="text-[10px] px-2 py-1 rounded-lg font-extrabold whitespace-nowrap bg-slate-800 text-sky-300 border border-sky-500/30"
+        >
+          +15m
+        </button>
+        <button
+          type="button"
+          onClick={() => onChange24(shiftTimeByMinutes24(value24, 30))}
+          className="text-[10px] px-2 py-1 rounded-lg font-extrabold whitespace-nowrap bg-slate-800 text-emerald-300 border border-emerald-500/30"
+        >
+          +30m
+        </button>
       </div>
 
       <div className="flex items-center gap-1.5">
@@ -615,6 +693,9 @@ export default function App() {
   const [reportStaffId, setReportStaffId] = useState('all');
   const [branchFilter, setBranchFilter] = useState('All');
   const [statusMsg, setStatusMsg] = useState('');
+
+  // Tap-to-edit active field: `${staffId}:${field}` e.g. "1:s1In"
+  const [editingTimeSlot, setEditingTimeSlot] = useState(null);
 
   const [syncRoomId, setSyncRoomId] = useState(() => {
     return localStorage.getItem('shop_sync_room') || 'shop-roster-main';
@@ -730,6 +811,7 @@ export default function App() {
     setIsPassSectionUnlocked(false);
     setPassAccessInput('');
     setPassAccessError('');
+    setEditingTimeSlot(null);
     setUserRole('');
     sessionStorage.removeItem('shop_user_role');
     setPasswordInput('');
@@ -1179,6 +1261,10 @@ export default function App() {
       updatedShift = { ...currentShift, s1In: '', s1Out: '', s2In: '', s2Out: '', isOff: true };
     }
 
+    if (editingTimeSlot && editingTimeSlot.startsWith(`${staff.id}:`)) {
+      setEditingTimeSlot(null);
+    }
+
     const nextRoster = {
       ...rosterData,
       [selectedDate]: {
@@ -1199,6 +1285,54 @@ export default function App() {
     const breakHours = (shift.s1Out && shift.s2In) ? calcDiffHours(shift.s1Out, shift.s2In) : 0;
     const otHours = Math.max(0, total - NORMAL_WORK_HOURS);
     return { total, breakHours, s1Hours, s2Hours, otHours };
+  };
+
+  const toggleTimeSlotEditor = (staffId, field) => {
+    const slotKey = `${staffId}:${field}`;
+    setEditingTimeSlot((prev) => (prev === slotKey ? null : slotKey));
+  };
+
+  const renderTapToEditTimeRow = (staff, field, label, value24, accentColor = 'emerald') => {
+    const slotKey = `${staff.id}:${field}`;
+    const isOpen = editingTimeSlot === slotKey;
+    const formatted = value24 ? formatTime12h(value24) : t('tapToSet');
+
+    const pillCls =
+      accentColor === 'amber'
+        ? value24
+          ? 'bg-amber-500/15 text-amber-300 border-amber-400/40'
+          : 'bg-slate-800/80 text-slate-400 border-slate-700/70'
+        : value24
+          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/40'
+          : 'bg-slate-800/80 text-slate-400 border-slate-700/70';
+
+    return (
+      <div className="space-y-1.5">
+        <button
+          type="button"
+          onClick={() => toggleTimeSlotEditor(staff.id, field)}
+          className={`w-full px-3 py-2 rounded-xl border flex items-center justify-between text-left transition-all active:scale-[0.99] ${
+            isOpen
+              ? 'bg-slate-800/95 border-emerald-400/70 shadow-[0_6px_14px_rgba(16,185,129,0.2)]'
+              : 'bg-slate-900/85 hover:bg-slate-800/75 border-slate-700/60 shadow-[0_4px_10px_rgba(0,0,0,0.45)]'
+          }`}
+        >
+          <span className="text-xs font-semibold text-slate-300">{label}</span>
+          <span className={`text-xs font-extrabold px-2.5 py-0.5 rounded-lg border ${pillCls}`}>
+            {formatted}
+          </span>
+        </button>
+
+        {isOpen && (
+          <Time12Picker
+            label={label}
+            value24={value24}
+            onChange24={(val) => updateShift(staff, field, val)}
+            onClose={() => setEditingTimeSlot(null)}
+          />
+        )}
+      </div>
+    );
   };
 
   const getDailyRosterEntries = () => {
@@ -2667,17 +2801,9 @@ export default function App() {
                                 </div>
                               </div>
 
-                              <div className="grid grid-cols-1 gap-2">
-                                <Time12Picker
-                                  label={t('shiftOnLabel')}
-                                  value24={shift.s1In}
-                                  onChange24={(val) => updateShift(staff, 's1In', val)}
-                                />
-                                <Time12Picker
-                                  label={t('shiftOffLabel')}
-                                  value24={shift.s1Out}
-                                  onChange24={(val) => updateShift(staff, 's1Out', val)}
-                                />
+                              <div className="space-y-1.5">
+                                {renderTapToEditTimeRow(staff, 's1In', t('shiftOnLabel'), shift.s1In, 'emerald')}
+                                {renderTapToEditTimeRow(staff, 's1Out', t('shiftOffLabel'), shift.s1Out, 'emerald')}
                               </div>
                             </div>
 
@@ -2709,17 +2835,9 @@ export default function App() {
                                 </div>
                               </div>
 
-                              <div className="grid grid-cols-1 gap-2">
-                                <Time12Picker
-                                  label={t('reStartLabel')}
-                                  value24={shift.s2In}
-                                  onChange24={(val) => updateShift(staff, 's2In', val)}
-                                />
-                                <Time12Picker
-                                  label={t('finalOffLabel')}
-                                  value24={shift.s2Out}
-                                  onChange24={(val) => updateShift(staff, 's2Out', val)}
-                                />
+                              <div className="space-y-1.5">
+                                {renderTapToEditTimeRow(staff, 's2In', t('reStartLabel'), shift.s2In, 'amber')}
+                                {renderTapToEditTimeRow(staff, 's2Out', t('finalOffLabel'), shift.s2Out, 'amber')}
                               </div>
                             </div>
                           </div>
@@ -3192,7 +3310,6 @@ export default function App() {
 
         {activeTab === 'settings' && isAdmin && (
           <div className="space-y-4">
-            {/* 3D Settings Sub-Tabs with Colored Icons */}
             <div className="bg-gradient-to-b from-slate-900/95 to-slate-950/95 backdrop-blur-xl p-2 rounded-2xl border border-t-slate-700/70 border-b-2 border-black grid grid-cols-3 gap-2 shadow-[0_10px_24px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.06)]">
               {settingsTabs.map(sub => {
                 const IconComp = sub.icon;
@@ -3213,7 +3330,6 @@ export default function App() {
               })}
             </div>
 
-            {/* Sub-Tab 1: Access & Language */}
             {settingsSubTab === 'access' && (
               <div className="space-y-3">
                 <div className={`${CARD_3D} border-t-emerald-400/50 p-4 space-y-3`}>
@@ -3337,7 +3453,6 @@ export default function App() {
               </div>
             )}
 
-            {/* Sub-Tab 2: Cloud Sync & Backup */}
             {settingsSubTab === 'sync' && (
               <div className="space-y-3">
                 <div className={`${CARD_3D} border-t-sky-400/55 p-4 space-y-3`}>
@@ -3418,7 +3533,6 @@ export default function App() {
               </div>
             )}
 
-            {/* Sub-Tab 3: Shop & Theme */}
             {settingsSubTab === 'shop' && (
               <div className="space-y-3">
                 <div className={`${CARD_3D} border-t-amber-400/55 p-4 space-y-3`}>
@@ -3584,7 +3698,6 @@ export default function App() {
         </footer>
       </main>
 
-      {/* 3D Bottom Navigation Bar with Colored Active Tabs */}
       <nav className="fixed bottom-0 left-0 right-0 bg-gradient-to-b from-slate-900/95 to-black/95 backdrop-blur-xl border-t border-t-slate-700/70 flex justify-around px-2 py-2 z-20 shadow-[0_-10px_28px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)]">
         {bottomNavTabs.map(tab => {
           const IconComp = tab.icon;
