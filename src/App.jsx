@@ -41,6 +41,18 @@ const ROLES = ['Supervisor', 'Cashier', 'Staff', 'Training'];
 const NORMAL_WORK_HOURS = 8;
 const DEV_ACCESS_PASSCODE = '2002528';
 
+const CARD_3D =
+  'bg-gradient-to-b from-slate-900/95 via-slate-900/90 to-slate-950/95 backdrop-blur-xl rounded-2xl border border-t-slate-700/70 border-x-slate-800/80 border-b-slate-950 shadow-[0_12px_28px_-6px_rgba(0,0,0,0.8),inset_0_1px_0_0_rgba(255,255,255,0.08)]';
+
+const CARD_3D_SUB =
+  'bg-gradient-to-b from-slate-950/85 to-slate-900/85 rounded-xl border border-t-slate-800/90 border-x-slate-900 border-b-black shadow-[0_6px_14px_-4px_rgba(0,0,0,0.75),inset_0_1px_0_0_rgba(255,255,255,0.05)]';
+
+const INPUT_3D =
+  'bg-slate-900/95 text-white rounded-xl border border-t-slate-950 border-x-slate-800 border-b-slate-700/80 shadow-[inset_0_2px_6px_rgba(0,0,0,0.65),0_1px_0_rgba(255,255,255,0.05)] focus:outline-none focus:border-emerald-400';
+
+const BTN_3D_EMERALD =
+  'bg-gradient-to-b from-emerald-400 via-emerald-500 to-emerald-700 hover:from-emerald-300 hover:to-emerald-600 text-slate-950 font-extrabold border-t border-emerald-200/70 border-b-2 border-emerald-900 shadow-[0_7px_16px_-3px_rgba(16,185,129,0.5),inset_0_1px_0_rgba(255,255,255,0.45)] active:translate-y-0.5 transition-all';
+
 const VECTOR_POSTERS = [
   { id: 'emerald_pro', label: '01. Emerald Pro', bgStart: '#040907', bgMid: '#071b14', bgEnd: '#030706', accent: '#10b981' },
   { id: 'noir_gold', label: '02. Noir Gold', bgStart: '#070604', bgMid: '#1d1607', bgEnd: '#050402', accent: '#f59e0b' },
@@ -511,25 +523,25 @@ function Time12Picker({ label, value24, onChange24 }) {
   };
 
   return (
-    <div className="bg-slate-800/80 p-2 rounded-lg border border-slate-700/90">
-      <div className="flex items-center justify-between mb-1">
-        <label className="text-[10px] text-slate-400 font-medium">{label}</label>
+    <div className={`${CARD_3D_SUB} p-2.5`}>
+      <div className="flex items-center justify-between mb-1.5">
+        <label className="text-[10px] text-slate-300 font-semibold tracking-wide">{label}</label>
         {value24 && (
           <button
             type="button"
             onClick={() => onChange24('')}
-            className="text-[10px] text-rose-400 hover:underline"
+            className="text-[10px] text-rose-400 hover:underline font-semibold"
           >
             Clear
           </button>
         )}
       </div>
 
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1.5">
         <select
           value={h12}
           onChange={(e) => handleHourChange(e.target.value)}
-          className="bg-slate-900 text-white text-xs font-semibold px-1.5 py-1.5 rounded border border-slate-700 flex-1 focus:outline-none focus:border-emerald-500"
+          className={`${INPUT_3D} text-xs font-bold px-2 py-1.5 flex-1`}
         >
           <option value="">Hr</option>
           {Array.from({ length: 12 }, (_, idx) => {
@@ -538,12 +550,12 @@ function Time12Picker({ label, value24, onChange24 }) {
           })}
         </select>
 
-        <span className="text-slate-400 font-bold text-xs">:</span>
+        <span className="text-emerald-400 font-extrabold text-xs">:</span>
 
         <select
           value={h12 ? min : ''}
           onChange={(e) => handleMinChange(e.target.value)}
-          className="bg-slate-900 text-white text-xs font-semibold px-1.5 py-1.5 rounded border border-slate-700 flex-1 focus:outline-none focus:border-emerald-500"
+          className={`${INPUT_3D} text-xs font-bold px-2 py-1.5 flex-1`}
         >
           <option value="">Min</option>
           {Array.from({ length: 60 }, (_, idx) => {
@@ -555,7 +567,7 @@ function Time12Picker({ label, value24, onChange24 }) {
         <select
           value={period}
           onChange={(e) => handlePeriodChange(e.target.value)}
-          className="bg-emerald-500/15 text-emerald-300 text-xs font-bold px-1.5 py-1.5 rounded border border-emerald-500/30 focus:outline-none"
+          className="bg-gradient-to-b from-emerald-500/25 to-emerald-700/25 text-emerald-300 text-xs font-extrabold px-2 py-1.5 rounded-xl border border-emerald-400/40 shadow-[0_3px_8px_rgba(16,185,129,0.2)] focus:outline-none"
         >
           <option value="AM" className="bg-slate-900 text-white">AM</option>
           <option value="PM" className="bg-slate-900 text-white">PM</option>
@@ -990,14 +1002,14 @@ export default function App() {
         <img
           src={staff.photo}
           alt={staff.name}
-          className={`${sizeClasses} rounded-full object-cover border-2 border-emerald-500/60 shadow shrink-0`}
+          className={`${sizeClasses} rounded-full object-cover border-2 border-emerald-400/75 shadow-[0_6px_14px_rgba(16,185,129,0.3)] shrink-0`}
         />
       );
     }
 
     return (
       <div
-        className={`${sizeClasses} rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center justify-center font-bold shrink-0`}
+        className={`${sizeClasses} rounded-full bg-gradient-to-br from-emerald-400/30 via-emerald-600/20 to-slate-900 text-emerald-300 border border-t-emerald-300/60 border-emerald-500/40 flex items-center justify-center font-extrabold shadow-[0_6px_14px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.2)] shrink-0`}
       >
         {initial}
       </div>
@@ -2077,35 +2089,112 @@ export default function App() {
     : null;
 
   const syncBadge = {
-    live: { label: t('liveSync'), cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
-    syncing: { label: t('syncing'), cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
-    connecting: { label: t('connecting'), cls: 'bg-sky-500/15 text-sky-300 border-sky-500/30' },
-    error: { label: t('syncError'), cls: 'bg-rose-500/15 text-rose-300 border-rose-500/30' }
-  }[syncState] || { label: t('liveSync'), cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' };
+    live: { label: t('liveSync'), cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35 shadow-[0_3px_10px_rgba(16,185,129,0.25)]' },
+    syncing: { label: t('syncing'), cls: 'bg-amber-500/15 text-amber-300 border-amber-500/35 shadow-[0_3px_10px_rgba(245,158,11,0.25)]' },
+    connecting: { label: t('connecting'), cls: 'bg-sky-500/15 text-sky-300 border-sky-500/35 shadow-[0_3px_10px_rgba(56,189,248,0.25)]' },
+    error: { label: t('syncError'), cls: 'bg-rose-500/15 text-rose-300 border-rose-500/35 shadow-[0_3px_10px_rgba(244,63,94,0.25)]' }
+  }[syncState] || { label: t('liveSync'), cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35' };
 
   const settingsTabs = [
-    { id: 'access', label: t('settingsSubAccess'), icon: KeyRound },
-    { id: 'sync', label: t('settingsSubSync'), icon: CloudCog },
-    { id: 'shop', label: t('settingsSubShop'), icon: Palette }
+    {
+      id: 'access',
+      label: t('settingsSubAccess'),
+      icon: KeyRound,
+      activeStyle:
+        'bg-gradient-to-b from-emerald-400 via-emerald-500 to-emerald-700 text-slate-950 border-t border-emerald-200 border-b-2 border-emerald-950 -translate-y-0.5 shadow-[0_8px_18px_-3px_rgba(16,185,129,0.55),inset_0_1px_0_rgba(255,255,255,0.45)]',
+      idleStyle:
+        'bg-slate-900/80 text-slate-300 border-t border-slate-700/60 border-b-2 border-slate-950 hover:text-emerald-300',
+      iconActive: 'text-slate-950',
+      iconIdle: 'text-emerald-400'
+    },
+    {
+      id: 'sync',
+      label: t('settingsSubSync'),
+      icon: CloudCog,
+      activeStyle:
+        'bg-gradient-to-b from-sky-400 via-sky-500 to-indigo-700 text-slate-950 border-t border-sky-200 border-b-2 border-indigo-950 -translate-y-0.5 shadow-[0_8px_18px_-3px_rgba(56,189,248,0.55),inset_0_1px_0_rgba(255,255,255,0.45)]',
+      idleStyle:
+        'bg-slate-900/80 text-slate-300 border-t border-slate-700/60 border-b-2 border-slate-950 hover:text-sky-300',
+      iconActive: 'text-slate-950',
+      iconIdle: 'text-sky-400'
+    },
+    {
+      id: 'shop',
+      label: t('settingsSubShop'),
+      icon: Palette,
+      activeStyle:
+        'bg-gradient-to-b from-amber-300 via-amber-500 to-orange-600 text-slate-950 border-t border-amber-100 border-b-2 border-orange-950 -translate-y-0.5 shadow-[0_8px_18px_-3px_rgba(245,158,11,0.55),inset_0_1px_0_rgba(255,255,255,0.5)]',
+      idleStyle:
+        'bg-slate-900/80 text-slate-300 border-t border-slate-700/60 border-b-2 border-slate-950 hover:text-amber-300',
+      iconActive: 'text-slate-950',
+      iconIdle: 'text-amber-400'
+    }
+  ];
+
+  const bottomNavTabs = [
+    {
+      id: 'roster',
+      label: t('navRoster'),
+      icon: Clock,
+      activeBtn:
+        'bg-gradient-to-b from-emerald-500/25 to-emerald-900/30 text-emerald-300 border-t border-emerald-400/50 border-b-2 border-emerald-950 -translate-y-1 shadow-[0_8px_16px_-3px_rgba(16,185,129,0.45),inset_0_1px_0_rgba(255,255,255,0.15)]',
+      idleBtn: 'text-slate-400 hover:text-emerald-300 border border-transparent',
+      iconActive: 'text-emerald-300 drop-shadow-[0_0_8px_rgba(16,185,129,0.7)]',
+      iconIdle: 'text-slate-400'
+    },
+    {
+      id: 'report',
+      label: t('navReport'),
+      icon: BarChart3,
+      activeBtn:
+        'bg-gradient-to-b from-sky-500/25 to-indigo-900/30 text-sky-300 border-t border-sky-400/50 border-b-2 border-indigo-950 -translate-y-1 shadow-[0_8px_16px_-3px_rgba(56,189,248,0.45),inset_0_1px_0_rgba(255,255,255,0.15)]',
+      idleBtn: 'text-slate-400 hover:text-sky-300 border border-transparent',
+      iconActive: 'text-sky-300 drop-shadow-[0_0_8px_rgba(56,189,248,0.7)]',
+      iconIdle: 'text-slate-400'
+    },
+    {
+      id: 'staff',
+      label: t('navStaff'),
+      icon: Users,
+      activeBtn:
+        'bg-gradient-to-b from-violet-500/25 to-purple-900/30 text-violet-300 border-t border-violet-400/50 border-b-2 border-purple-950 -translate-y-1 shadow-[0_8px_16px_-3px_rgba(168,85,247,0.45),inset_0_1px_0_rgba(255,255,255,0.15)]',
+      idleBtn: 'text-slate-400 hover:text-violet-300 border border-transparent',
+      iconActive: 'text-violet-300 drop-shadow-[0_0_8px_rgba(168,85,247,0.7)]',
+      iconIdle: 'text-slate-400'
+    },
+    ...(isAdmin
+      ? [
+          {
+            id: 'settings',
+            label: t('navSettings'),
+            icon: Settings,
+            activeBtn:
+              'bg-gradient-to-b from-amber-500/25 to-orange-900/30 text-amber-300 border-t border-amber-400/50 border-b-2 border-orange-950 -translate-y-1 shadow-[0_8px_16px_-3px_rgba(245,158,11,0.45),inset_0_1px_0_rgba(255,255,255,0.15)]',
+            idleBtn: 'text-slate-400 hover:text-amber-300 border border-transparent',
+            iconActive: 'text-amber-300 drop-shadow-[0_0_8px_rgba(245,158,11,0.7)]',
+            iconIdle: 'text-slate-400'
+          }
+        ]
+      : [])
   ];
 
   if (!isUnlocked) {
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4 font-sans">
-        <div className="w-full max-w-sm bg-slate-900/95 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-5">
+      <div className="min-h-screen bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-emerald-950/40 via-slate-950 to-black text-slate-100 flex items-center justify-center p-4 font-sans">
+        <div className={`w-full max-w-sm ${CARD_3D} p-6 space-y-5`}>
           <div className="text-center space-y-2">
             {shopLogo ? (
               <img
                 src={shopLogo}
                 alt="Shop Logo"
-                className="w-16 h-16 rounded-2xl object-cover border-2 border-emerald-500/60 mx-auto shadow"
+                className="w-16 h-16 rounded-2xl object-cover border-2 border-emerald-400/70 mx-auto shadow-[0_10px_22px_rgba(16,185,129,0.35)]"
               />
             ) : (
-              <div className="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center mx-auto text-emerald-400">
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-b from-emerald-400/25 to-emerald-800/25 border-t border-emerald-300/50 border-b-2 border-emerald-950 flex items-center justify-center mx-auto text-emerald-400 shadow-[0_8px_18px_rgba(16,185,129,0.3)]">
                 <Lock className="w-7 h-7" />
               </div>
             )}
-            <h1 className="text-lg font-bold text-white">{shopName}</h1>
+            <h1 className="text-lg font-extrabold text-white tracking-wide">{shopName}</h1>
             <p className="text-xs text-slate-400">
               {t('loginPrompt')}
             </p>
@@ -2113,7 +2202,7 @@ export default function App() {
 
           <form onSubmit={handleLoginSubmit} className="space-y-3">
             <div>
-              <label className="text-xs text-slate-300 block mb-1">{t('passwordLabel')}</label>
+              <label className="text-xs text-slate-300 font-semibold block mb-1">{t('passwordLabel')}</label>
               <input
                 type="password"
                 value={passwordInput}
@@ -2122,7 +2211,7 @@ export default function App() {
                   if (loginError) setLoginError('');
                 }}
                 placeholder={t('passwordPlaceholder')}
-                className="w-full bg-slate-800 text-white text-sm px-3.5 py-2.5 rounded-xl border border-slate-700 focus:outline-none focus:border-emerald-500"
+                className={`${INPUT_3D} w-full text-sm px-3.5 py-2.5`}
                 required
               />
             </div>
@@ -2133,13 +2222,13 @@ export default function App() {
 
             <button
               type="submit"
-              className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition-all shadow-lg"
+              className={`${BTN_3D_EMERALD} w-full py-2.5 px-4 rounded-xl text-sm`}
             >
               {t('loginBtn')}
             </button>
           </form>
 
-          <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-[11px] text-slate-400 space-y-1">
+          <div className={`${CARD_3D_SUB} p-3 text-[11px] text-slate-400 space-y-1`}>
             <p>• {t('adminRule')}</p>
             <p>• {t('viewerRule')}</p>
           </div>
@@ -2149,7 +2238,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 pb-28 font-sans relative">
+    <div className="min-h-screen bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900 via-slate-950 to-black text-slate-100 pb-28 font-sans relative">
       {bgImage && (
         <div
           className="fixed inset-0 z-0 bg-cover bg-center bg-no-repeat pointer-events-none"
@@ -2162,17 +2251,17 @@ export default function App() {
         </div>
       )}
 
-      <header className="bg-slate-900/90 backdrop-blur-md border-b border-slate-800/90 sticky top-0 z-20 px-4 py-2.5 flex items-center justify-between shadow-md gap-2">
+      <header className="bg-gradient-to-b from-slate-900/95 to-slate-950/95 backdrop-blur-xl border-b border-b-black border-t border-t-slate-700/60 sticky top-0 z-20 px-4 py-2.5 flex items-center justify-between shadow-[0_10px_24px_rgba(0,0,0,0.75)] gap-2">
         <div className="flex items-center gap-3 min-w-0">
           <label className={`relative group shrink-0 ${isAdmin ? 'cursor-pointer' : 'cursor-default'}`} title={isAdmin ? t('changeLogoBtn') : shopName}>
             {shopLogo ? (
               <img
                 src={shopLogo}
                 alt="Shop Logo"
-                className="w-11 h-11 rounded-xl object-cover border-2 border-emerald-500/60 shadow-md"
+                className="w-11 h-11 rounded-xl object-cover border-2 border-emerald-400/70 shadow-[0_6px_14px_rgba(16,185,129,0.3)]"
               />
             ) : (
-              <div className="w-11 h-11 rounded-xl bg-slate-800 border-2 border-dashed border-emerald-500/50 flex flex-col items-center justify-center text-emerald-400">
+              <div className="w-11 h-11 rounded-xl bg-gradient-to-b from-slate-800 to-slate-950 border-t border-emerald-400/50 border-b-2 border-black flex flex-col items-center justify-center text-emerald-400 shadow-[0_6px_12px_rgba(0,0,0,0.7)]">
                 <Store className="w-5 h-5" />
                 {isAdmin && <span className="text-[8px] font-bold mt-0.5">+ LOGO</span>}
               </div>
@@ -2188,28 +2277,28 @@ export default function App() {
           </label>
 
           <div className="min-w-0">
-            <h1 className="text-base font-bold text-emerald-400 leading-tight truncate">{shopName}</h1>
+            <h1 className="text-base font-extrabold text-emerald-400 leading-tight truncate drop-shadow-[0_2px_6px_rgba(16,185,129,0.25)]">{shopName}</h1>
             <p className="text-[11px] text-slate-400 truncate">Dhalugama • Kelaniya • Jude Place</p>
           </div>
         </div>
 
         <div className="flex flex-col items-end gap-1 shrink-0">
           <div className="flex items-center gap-1.5">
-            <span className={`text-[9px] px-2 py-0.5 rounded-full border font-bold ${
+            <span className={`text-[9px] px-2 py-0.5 rounded-full border font-extrabold ${
               isAdmin
-                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                : 'bg-sky-500/15 text-sky-300 border-sky-500/30'
+                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/40 shadow-[0_3px_8px_rgba(16,185,129,0.2)]'
+                : 'bg-sky-500/15 text-sky-300 border-sky-400/40 shadow-[0_3px_8px_rgba(56,189,248,0.2)]'
             }`}>
               {isAdmin ? t('adminBadge') : t('viewerBadge')}
             </span>
-            <span className={`text-[9px] px-2 py-0.5 rounded-full border font-bold flex items-center gap-1 ${syncBadge.cls}`}>
+            <span className={`text-[9px] px-2 py-0.5 rounded-full border font-extrabold flex items-center gap-1 ${syncBadge.cls}`}>
               <Cloud className="w-2.5 h-2.5" />
               {syncBadge.label}
             </span>
             <button
               type="button"
               onClick={handleLockApp}
-              className="text-[9px] px-2 py-0.5 rounded-full border border-slate-700 bg-slate-800 text-slate-300 hover:text-white font-bold flex items-center gap-1"
+              className="text-[9px] px-2 py-0.5 rounded-full border-t border-slate-600/70 border-b-2 border-black bg-gradient-to-b from-slate-800 to-slate-950 text-slate-200 hover:text-white font-extrabold flex items-center gap-1 shadow-[0_4px_10px_rgba(0,0,0,0.6)] active:translate-y-0.5"
               title={t('lockBtn')}
             >
               <Lock className="w-2.5 h-2.5 text-amber-400" />
@@ -2221,14 +2310,14 @@ export default function App() {
       </header>
 
       {statusMsg && (
-        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-30 bg-emerald-500 text-slate-950 text-xs font-bold px-4 py-2 rounded-full shadow-xl">
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-30 bg-gradient-to-b from-emerald-300 via-emerald-400 to-emerald-600 text-slate-950 text-xs font-extrabold px-4 py-2 rounded-full border border-emerald-100/70 shadow-[0_10px_24px_rgba(16,185,129,0.55)]">
           {statusMsg}
         </div>
       )}
 
       {showPosterPicker && isAdmin && (
         <div className="fixed inset-0 z-40 bg-black/90 backdrop-blur-sm flex items-end sm:items-center justify-center p-2.5">
-          <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+          <div className={`${CARD_3D} border-slate-700 w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden`}>
             <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-emerald-400" />
@@ -2252,9 +2341,9 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setPosterActionMode('whatsapp')}
-                className={`flex-1 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 border ${
+                className={`flex-1 py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 border transition-all ${
                   posterActionMode === 'whatsapp'
-                    ? 'bg-[#25D366] text-slate-950 border-[#25D366]'
+                    ? 'bg-gradient-to-b from-[#4ade80] to-[#16a34a] text-slate-950 border-emerald-200/70 shadow-[0_6px_14px_rgba(37,211,102,0.4)]'
                     : 'bg-slate-800 text-slate-300 border-slate-700'
                 }`}
               >
@@ -2264,9 +2353,9 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setPosterActionMode('download')}
-                className={`flex-1 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 border ${
+                className={`flex-1 py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 border transition-all ${
                   posterActionMode === 'download'
-                    ? 'bg-emerald-600 text-white border-emerald-500'
+                    ? `${BTN_3D_EMERALD}`
                     : 'bg-slate-800 text-slate-300 border-slate-700'
                 }`}
               >
@@ -2292,7 +2381,7 @@ export default function App() {
                   </button>
                   <span className="text-xs font-bold text-white">{zoomedPosterObj.label}</span>
                 </div>
-                <div className="rounded-xl overflow-hidden border-2 border-emerald-400 bg-black">
+                <div className="rounded-xl overflow-hidden border-2 border-emerald-400 bg-black shadow-xl">
                   {previewThumbnails[zoomedPosterObj.id] && (
                     <img
                       src={previewThumbnails[zoomedPosterObj.id]}
@@ -2312,9 +2401,9 @@ export default function App() {
                     <div
                       key={poster.id}
                       onClick={() => setSelectedPosterId(poster.id)}
-                      className={`rounded-xl border-2 overflow-hidden cursor-pointer transition-all bg-slate-950 flex flex-col ${
+                      className={`rounded-xl border-2 overflow-hidden cursor-pointer transition-all bg-slate-950 flex flex-col shadow-lg ${
                         isSelected
-                          ? 'border-emerald-400 ring-2 ring-emerald-400/30 scale-[1.01]'
+                          ? 'border-emerald-400 ring-2 ring-emerald-400/35 -translate-y-0.5'
                           : 'border-slate-700/70 opacity-90 hover:opacity-100'
                       }`}
                     >
@@ -2369,7 +2458,7 @@ export default function App() {
               </div>
             )}
 
-            <div className="p-3.5 border-t border-slate-800 bg-slate-950/80 space-y-2">
+            <div className="p-3.5 border-t border-slate-800 bg-slate-950/90 space-y-2">
               <div className="text-[11px] text-slate-300 flex items-center justify-between px-1">
                 <span>Selected Poster:</span>
                 <span className="font-bold text-emerald-400">
@@ -2380,7 +2469,7 @@ export default function App() {
                 type="button"
                 disabled={isExportingPoster || isRenderingThumbs}
                 onClick={() => executeSelectedPosterAction(selectedPosterId, posterActionMode)}
-                className="w-full bg-[#25D366] hover:bg-[#20bd5a] disabled:opacity-60 text-slate-950 font-extrabold py-3 px-4 rounded-xl text-xs flex items-center justify-center gap-2 shadow-lg"
+                className="w-full bg-gradient-to-b from-[#4ade80] via-[#25D366] to-[#15803d] hover:brightness-105 disabled:opacity-60 text-slate-950 font-extrabold py-3 px-4 rounded-xl text-xs flex items-center justify-center gap-2 border-t border-emerald-100/80 border-b-2 border-emerald-950 shadow-[0_8px_20px_-3px_rgba(37,211,102,0.5)] active:translate-y-0.5"
               >
                 {posterActionMode === 'download' ? (
                   <>
@@ -2402,9 +2491,9 @@ export default function App() {
       <main className="p-4 max-w-lg mx-auto relative z-10">
         {activeTab === 'roster' && (
           <div className="space-y-4">
-            <div className="bg-slate-900/85 backdrop-blur-md p-3.5 rounded-xl border border-slate-800/80 space-y-3">
+            <div className={`${CARD_3D} p-3.5 space-y-3`}>
               <div className="flex items-center justify-between gap-2">
-                <label className="text-sm font-medium text-slate-300 flex items-center gap-2 shrink-0">
+                <label className="text-sm font-semibold text-slate-200 flex items-center gap-2 shrink-0">
                   <Calendar className="w-4 h-4 text-emerald-400" />
                   {t('dateLabel')}
                 </label>
@@ -2412,7 +2501,7 @@ export default function App() {
                   type="date"
                   value={selectedDate}
                   onChange={(e) => setSelectedDate(e.target.value)}
-                  className="bg-slate-800 text-white text-sm px-3 py-1.5 rounded-lg border border-slate-700 focus:outline-none focus:border-emerald-500"
+                  className={`${INPUT_3D} text-sm px-3 py-1.5`}
                 />
               </div>
 
@@ -2420,7 +2509,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={copyPreviousDayRoster}
-                  className="w-full bg-slate-800/90 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-semibold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all"
+                  className="w-full bg-gradient-to-b from-slate-800 to-slate-900 hover:from-slate-700 hover:to-slate-800 text-emerald-300 border-t border-emerald-400/35 border-b-2 border-slate-950 font-bold py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-[0_6px_14px_rgba(0,0,0,0.6)] active:translate-y-0.5 transition-all"
                 >
                   <Copy className="w-3.5 h-3.5" />
                   {t('copyPrevDay')} ({getPreviousDateStr(selectedDate)})
@@ -2432,10 +2521,10 @@ export default function App() {
                   <button
                     key={b}
                     onClick={() => setBranchFilter(b)}
-                    className={`text-xs px-3 py-1.5 rounded-lg font-medium whitespace-nowrap transition-all ${
+                    className={`text-xs px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all ${
                       branchFilter === b
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-slate-800/90 text-slate-400 hover:bg-slate-700'
+                        ? `${BTN_3D_EMERALD} -translate-y-0.5`
+                        : 'bg-gradient-to-b from-slate-800 to-slate-900 text-slate-400 border-t border-slate-700/60 border-b-2 border-slate-950 hover:text-slate-200'
                     }`}
                   >
                     {b}
@@ -2449,7 +2538,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => openPosterPicker('download')}
-                      className="bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 font-bold py-2.5 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all"
+                      className="bg-gradient-to-b from-slate-800 to-slate-900 hover:from-slate-700 hover:to-slate-800 text-emerald-400 border-t border-emerald-400/40 border-b-2 border-slate-950 font-extrabold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-[0_6px_14px_rgba(0,0,0,0.65)] active:translate-y-0.5 transition-all"
                     >
                       <Download className="w-4 h-4" />
                       {t('save10Posters')}
@@ -2457,7 +2546,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => openPosterPicker('whatsapp')}
-                      className="bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 font-bold py-2.5 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 shadow-lg transition-all"
+                      className="bg-gradient-to-b from-[#4ade80] via-[#25D366] to-[#15803d] hover:brightness-105 text-slate-950 border-t border-emerald-100/80 border-b-2 border-emerald-950 font-extrabold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-[0_7px_16px_-3px_rgba(37,211,102,0.45)] active:translate-y-0.5 transition-all"
                     >
                       <Share2 className="w-4 h-4" />
                       {t('wa10Posters')}
@@ -2468,7 +2557,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={copyRosterWhatsAppText}
-                      className="bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all"
+                      className="bg-gradient-to-b from-slate-800 to-slate-900 hover:from-slate-700 hover:to-slate-800 text-slate-200 border-t border-slate-600/50 border-b-2 border-slate-950 font-bold py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-[0_5px_12px_rgba(0,0,0,0.6)] active:translate-y-0.5 transition-all"
                     >
                       <Copy className="w-3.5 h-3.5 text-emerald-400" />
                       {t('copyWaText')}
@@ -2476,7 +2565,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={shareRosterWhatsAppText}
-                      className="bg-emerald-950/80 hover:bg-emerald-900/80 text-emerald-300 border border-emerald-500/30 font-semibold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all"
+                      className="bg-gradient-to-b from-emerald-900/90 to-emerald-950 hover:brightness-110 text-emerald-300 border-t border-emerald-400/40 border-b-2 border-black font-bold py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-[0_5px_12px_rgba(16,185,129,0.25)] active:translate-y-0.5 transition-all"
                     >
                       <MessageSquare className="w-3.5 h-3.5" />
                       {t('sendWaText')}
@@ -2487,7 +2576,7 @@ export default function App() {
             </div>
 
             {filteredStaff.length === 0 ? (
-              <div className="text-center py-10 text-slate-400 text-sm bg-slate-900/70 backdrop-blur-md rounded-xl p-4">
+              <div className={`${CARD_3D} text-center py-10 text-slate-400 text-sm p-4`}>
                 {t('noBranchStaff')}{isAdmin ? t('addStaffHint') : ''}
               </div>
             ) : (
@@ -2497,16 +2586,21 @@ export default function App() {
                 const isSplitBranch = !shift.isOff && shift.s1Branch !== shift.s2Branch && (shift.s2In || shift.s2Out);
 
                 return (
-                  <div key={staff.id} className={`bg-slate-900/85 backdrop-blur-md rounded-xl border p-4 transition-all ${shift.isOff ? 'border-rose-900/50 opacity-80' : 'border-slate-800/80'}`}>
+                  <div
+                    key={staff.id}
+                    className={`${CARD_3D} p-4 transition-all ${
+                      shift.isOff ? 'border-rose-500/35 opacity-85' : ''
+                    }`}
+                  >
                     <div className="flex justify-between items-start mb-2.5 gap-2">
                       <div className="flex items-center gap-3 min-w-0">
                         <StaffAvatar staff={staff} size="md" />
                         <div className="min-w-0">
-                          <h3 className="font-bold text-base text-white truncate">{staff.name}</h3>
+                          <h3 className="font-extrabold text-base text-white truncate">{staff.name}</h3>
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-xs text-emerald-300 font-medium">{staff.role}</span>
+                            <span className="text-xs text-emerald-300 font-semibold">{staff.role}</span>
                             {isSplitBranch && (
-                              <span className="text-[10px] bg-amber-500/15 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/30">
+                              <span className="text-[10px] bg-amber-500/15 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/30 font-bold">
                                 {shift.s1Branch} → {shift.s2Branch}
                               </span>
                             )}
@@ -2515,16 +2609,16 @@ export default function App() {
                       </div>
                       <div className="text-right shrink-0">
                         {shift.isOff ? (
-                          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-400">{t('offDay')}</span>
+                          <span className="px-2.5 py-1 rounded-full text-xs font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/30 shadow-[0_3px_10px_rgba(244,63,94,0.2)]">{t('offDay')}</span>
                         ) : isAdmin ? (
                           <div className="space-y-0.5">
-                            <div className="text-sm font-bold text-emerald-400">{t('totalPrefix')} {formatHours(stats.total)}</div>
+                            <div className="text-sm font-extrabold text-emerald-400">{t('totalPrefix')} {formatHours(stats.total)}</div>
                             {stats.otHours > 0 && (
-                              <div className="text-[10px] font-semibold text-amber-300">{t('otPrefix')} {formatHours(stats.otHours)}</div>
+                              <div className="text-[10px] font-bold text-amber-300">{t('otPrefix')} {formatHours(stats.otHours)}</div>
                             )}
                           </div>
                         ) : (
-                          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300">
+                          <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
                             {t('activeBadge')}
                           </span>
                         )}
@@ -2536,19 +2630,19 @@ export default function App() {
                         <div className="flex gap-1.5 mb-3 overflow-x-auto pb-1">
                           <button
                             onClick={() => applyPreset(staff, 'full')}
-                            className="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-md border border-slate-700 whitespace-nowrap"
+                            className="text-[11px] font-bold bg-gradient-to-b from-slate-800 to-slate-900 hover:from-slate-700 hover:to-slate-800 text-slate-200 px-2.5 py-1.5 rounded-xl border-t border-slate-600/50 border-b-2 border-slate-950 shadow-[0_4px_10px_rgba(0,0,0,0.55)] active:translate-y-0.5 whitespace-nowrap"
                           >
                             {t('fullShiftBtn')}
                           </button>
                           <button
                             onClick={() => applyPreset(staff, 'split3')}
-                            className="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-md border border-slate-700 whitespace-nowrap"
+                            className="text-[11px] font-bold bg-gradient-to-b from-slate-800 to-slate-900 hover:from-slate-700 hover:to-slate-800 text-slate-200 px-2.5 py-1.5 rounded-xl border-t border-slate-600/50 border-b-2 border-slate-950 shadow-[0_4px_10px_rgba(0,0,0,0.55)] active:translate-y-0.5 whitespace-nowrap"
                           >
                             {t('splitShiftBtn')}
                           </button>
                           <button
                             onClick={() => applyPreset(staff, 'off')}
-                            className="text-[11px] bg-rose-950/70 hover:bg-rose-900/70 text-rose-300 px-2.5 py-1 rounded-md border border-rose-800/50 whitespace-nowrap"
+                            className="text-[11px] font-bold bg-gradient-to-b from-rose-900/80 to-rose-950 hover:brightness-110 text-rose-200 px-2.5 py-1.5 rounded-xl border-t border-rose-400/30 border-b-2 border-black shadow-[0_4px_10px_rgba(244,63,94,0.25)] active:translate-y-0.5 whitespace-nowrap"
                           >
                             {t('markOffBtn')}
                           </button>
@@ -2556,15 +2650,15 @@ export default function App() {
 
                         {!shift.isOff && (
                           <div className="space-y-2.5">
-                            <div className="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800/80 space-y-2">
+                            <div className={`${CARD_3D_SUB} p-2.5 space-y-2`}>
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-[11px] text-slate-300 font-medium">{t('session1Title')}</span>
+                                <span className="text-[11px] text-slate-200 font-bold">{t('session1Title')}</span>
                                 <div className="flex items-center gap-1">
                                   <MapPin className="w-3 h-3 text-emerald-400" />
                                   <select
                                     value={shift.s1Branch}
                                     onChange={(e) => updateShift(staff, 's1Branch', e.target.value)}
-                                    className="bg-slate-800 text-emerald-300 text-[11px] font-semibold px-2 py-1 rounded border border-slate-700 focus:outline-none"
+                                    className={`${INPUT_3D} text-emerald-300 text-[11px] font-bold px-2 py-1`}
                                   >
                                     {BRANCHES.map(b => (
                                       <option key={b} value={b}>{b}</option>
@@ -2587,16 +2681,16 @@ export default function App() {
                               </div>
                             </div>
 
-                            <div className="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800/80 space-y-2">
+                            <div className={`${CARD_3D_SUB} p-2.5 space-y-2`}>
                               <div className="flex justify-between items-center gap-2 flex-wrap">
-                                <span className="text-[11px] text-slate-300 font-medium flex items-center gap-1">
+                                <span className="text-[11px] text-slate-200 font-bold flex items-center gap-1">
                                   <Coffee className="w-3 h-3 text-amber-400" />
                                   {t('session2Title')}
                                 </span>
 
                                 <div className="flex items-center gap-2">
                                   {stats.breakHours > 0 && (
-                                    <span className="text-[10px] text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded">
+                                    <span className="text-[10px] text-amber-300 font-bold bg-amber-500/15 px-1.5 py-0.5 rounded border border-amber-500/30">
                                       {t('breakPrefix')} {formatHours(stats.breakHours)}
                                     </span>
                                   )}
@@ -2605,7 +2699,7 @@ export default function App() {
                                     <select
                                       value={shift.s2Branch}
                                       onChange={(e) => updateShift(staff, 's2Branch', e.target.value)}
-                                      className="bg-slate-800 text-emerald-300 text-[11px] font-semibold px-2 py-1 rounded border border-slate-700 focus:outline-none"
+                                      className={`${INPUT_3D} text-emerald-300 text-[11px] font-bold px-2 py-1`}
                                     >
                                       {BRANCHES.map(b => (
                                         <option key={b} value={b}>{b}</option>
@@ -2632,7 +2726,7 @@ export default function App() {
                         )}
                       </>
                     ) : (
-                      <div className="bg-slate-950/65 p-2.5 rounded-lg border border-slate-800/80 text-xs space-y-1">
+                      <div className={`${CARD_3D_SUB} p-2.5 text-xs space-y-1`}>
                         {shift.isOff ? (
                           <p className="text-rose-400 font-semibold">{t('offDay')} ({shift.s1Branch})</p>
                         ) : (
@@ -2663,26 +2757,26 @@ export default function App() {
 
         {activeTab === 'report' && (
           <div className="space-y-4">
-            <div className="bg-slate-900/85 backdrop-blur-md p-3.5 rounded-xl border border-slate-800/80 space-y-3">
+            <div className={`${CARD_3D} p-3.5 space-y-3`}>
               <div className="flex items-center justify-between">
-                <label className="text-sm font-medium text-slate-300">{t('selectMonthLabel')}</label>
+                <label className="text-sm font-semibold text-slate-200">{t('selectMonthLabel')}</label>
                 <input
                   type="month"
                   value={selectedMonth}
                   onChange={(e) => setSelectedMonth(e.target.value)}
-                  className="bg-slate-800 text-white text-sm px-3 py-1.5 rounded-lg border border-slate-700"
+                  className={`${INPUT_3D} text-sm px-3 py-1.5`}
                 />
               </div>
 
               <div>
-                <label className="text-xs text-slate-400 flex items-center gap-1.5 mb-1">
-                  <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
+                <label className="text-xs text-slate-300 font-semibold flex items-center gap-1.5 mb-1">
+                  <UserCheck className="w-3.5 h-3.5 text-sky-400" />
                   {t('individualReportLabel')}
                 </label>
                 <select
                   value={reportStaffId}
                   onChange={(e) => setReportStaffId(e.target.value)}
-                  className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700 focus:outline-none focus:border-emerald-500"
+                  className={`${INPUT_3D} w-full text-sm px-3 py-2`}
                 >
                   <option value="all">{t('allStaffOption')}</option>
                   {sortStaffByPriority(staffList).map(s => (
@@ -2691,47 +2785,47 @@ export default function App() {
                 </select>
               </div>
 
-              <p className="text-[11px] text-emerald-300/90">
+              <p className="text-[11px] text-sky-300/90">
                 {isAdmin ? t('adminReportNote') : t('viewerReportNote')}
               </p>
             </div>
 
             {individualDetail ? (
               <div className="space-y-3">
-                <div className="bg-slate-900/90 backdrop-blur-md p-4 rounded-xl border border-emerald-500/40 space-y-3">
+                <div className={`${CARD_3D} border-t-sky-400/60 p-4 space-y-3`}>
                   <div className="flex justify-between items-center pb-2.5 border-b border-slate-800 gap-2">
                     <div className="flex items-center gap-3 min-w-0">
                       <StaffAvatar staff={individualDetail} size="lg" />
                       <div className="min-w-0">
-                        <h3 className="font-bold text-base text-white truncate">{individualDetail.name}</h3>
+                        <h3 className="font-extrabold text-base text-white truncate">{individualDetail.name}</h3>
                         <p className="text-xs text-slate-400 truncate">
                           {individualDetail.role} • <span className="text-emerald-400">{individualDetail.defaultBranch}</span>
                         </p>
                       </div>
                     </div>
-                    <span className="bg-emerald-500/15 text-emerald-300 text-xs font-bold px-2.5 py-1 rounded-full shrink-0">
+                    <span className="bg-sky-500/15 text-sky-300 border border-sky-400/35 text-xs font-extrabold px-2.5 py-1 rounded-full shrink-0 shadow-[0_4px_10px_rgba(56,189,248,0.2)]">
                       {selectedMonth}
                     </span>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 text-center">
-                    <div className="bg-slate-950/75 p-2.5 rounded-lg">
+                    <div className={`${CARD_3D_SUB} p-2.5`}>
                       <p className="text-[11px] text-slate-400">{t('workedDays')}</p>
-                      <p className="text-sm font-bold text-white mt-0.5">{individualDetail.daysWorked} Days</p>
+                      <p className="text-sm font-extrabold text-white mt-0.5">{individualDetail.daysWorked} Days</p>
                     </div>
-                    <div className="bg-slate-950/75 p-2.5 rounded-lg">
+                    <div className={`${CARD_3D_SUB} p-2.5`}>
                       <p className="text-[11px] text-slate-400">{t('offDays')}</p>
-                      <p className="text-sm font-bold text-rose-400 mt-0.5">{individualDetail.offDays} Days</p>
+                      <p className="text-sm font-extrabold text-rose-400 mt-0.5">{individualDetail.offDays} Days</p>
                     </div>
                     {isAdmin && (
                       <>
-                        <div className="bg-slate-950/75 p-2.5 rounded-lg">
+                        <div className={`${CARD_3D_SUB} p-2.5`}>
                           <p className="text-[11px] text-slate-400">{t('monthlyTotalHours')}</p>
-                          <p className="text-sm font-bold text-emerald-400 mt-0.5">{formatHours(individualDetail.totalHours)}</p>
+                          <p className="text-sm font-extrabold text-emerald-400 mt-0.5">{formatHours(individualDetail.totalHours)}</p>
                         </div>
-                        <div className="bg-slate-950/75 p-2.5 rounded-lg">
+                        <div className={`${CARD_3D_SUB} p-2.5`}>
                           <p className="text-[11px] text-slate-400">{t('overtimeHours')}</p>
-                          <p className="text-sm font-bold text-amber-300 mt-0.5">{formatHours(individualDetail.totalOtHours)}</p>
+                          <p className="text-sm font-extrabold text-amber-300 mt-0.5">{formatHours(individualDetail.totalOtHours)}</p>
                         </div>
                       </>
                     )}
@@ -2742,7 +2836,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => copyIndividualReportText(individualDetail)}
-                        className="bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-bold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5"
+                        className="bg-gradient-to-b from-slate-800 to-slate-900 hover:from-slate-700 hover:to-slate-800 text-sky-300 border-t border-sky-400/40 border-b-2 border-slate-950 font-extrabold py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-[0_6px_14px_rgba(0,0,0,0.65)] active:translate-y-0.5"
                       >
                         <Copy className="w-3.5 h-3.5" />
                         {t('copyReportBtn')}
@@ -2750,7 +2844,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => downloadIndividualReportPng(individualDetail)}
-                        className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5"
+                        className={`${BTN_3D_EMERALD} py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5`}
                       >
                         <Download className="w-3.5 h-3.5" />
                         {t('savePngBtn')}
@@ -2759,8 +2853,8 @@ export default function App() {
                   )}
                 </div>
 
-                <div className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-2.5">
-                  <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wide">
+                <div className={`${CARD_3D} p-4 space-y-2.5`}>
+                  <h4 className="text-xs font-extrabold text-slate-300 uppercase tracking-wide">
                     {t('dayByDayLog')} ({individualDetail.dayLogs.length})
                   </h4>
 
@@ -2773,12 +2867,12 @@ export default function App() {
                       {individualDetail.dayLogs.map(log => (
                         <div
                           key={log.date}
-                          className="bg-slate-950/75 p-3 rounded-lg border border-slate-800/90 flex justify-between items-start gap-2"
+                          className={`${CARD_3D_SUB} p-3 flex justify-between items-start gap-2`}
                         >
                           <div className="space-y-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <span className="text-xs font-bold text-white">{log.date}</span>
-                              <span className="text-[10px] bg-slate-800 text-emerald-300 px-2 py-0.5 rounded">
+                              <span className="text-xs font-extrabold text-white">{log.date}</span>
+                              <span className="text-[10px] bg-slate-800 text-sky-300 px-2 py-0.5 rounded border border-sky-500/25 font-bold">
                                 {log.branchText}
                               </span>
                             </div>
@@ -2795,12 +2889,12 @@ export default function App() {
 
                           <div className="text-right shrink-0">
                             {log.isOff ? (
-                              <span className="text-xs font-bold text-rose-400">OFF</span>
+                              <span className="text-xs font-extrabold text-rose-400">OFF</span>
                             ) : isAdmin ? (
                               <>
-                                <div className="text-xs font-bold text-emerald-400">{formatHours(log.total)}</div>
+                                <div className="text-xs font-extrabold text-emerald-400">{formatHours(log.total)}</div>
                                 {log.otHours > 0 && (
-                                  <div className="text-[10px] font-semibold text-amber-300">
+                                  <div className="text-[10px] font-bold text-amber-300">
                                     +{formatHours(log.otHours)} OT
                                   </div>
                                 )}
@@ -2818,12 +2912,12 @@ export default function App() {
             ) : (
               <div className="space-y-3">
                 {getMonthlyReport().map(item => (
-                  <div key={item.id} className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80">
+                  <div key={item.id} className={`${CARD_3D} p-4`}>
                     <div className="flex justify-between items-center mb-3 pb-2 border-b border-slate-800 gap-2">
                       <div className="flex items-center gap-3 min-w-0">
                         <StaffAvatar staff={item} size="md" />
                         <div className="min-w-0">
-                          <h3 className="font-bold text-white truncate">{item.name}</h3>
+                          <h3 className="font-extrabold text-white truncate">{item.name}</h3>
                           <p className="text-xs text-slate-400 truncate">
                             {item.role} • <span className="text-emerald-400">{item.defaultBranch}</span>
                           </p>
@@ -2832,30 +2926,30 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setReportStaffId(item.id)}
-                        className="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-[11px] font-bold px-2.5 py-1 rounded-lg shrink-0"
+                        className="bg-gradient-to-b from-sky-500/25 to-indigo-900/35 hover:brightness-110 text-sky-300 border-t border-sky-400/45 border-b-2 border-indigo-950 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl shrink-0 shadow-[0_4px_12px_rgba(56,189,248,0.25)] active:translate-y-0.5"
                       >
                         {t('viewDetailsBtn')}
                       </button>
                     </div>
 
                     <div className="grid grid-cols-2 gap-2 text-center">
-                      <div className="bg-slate-950/70 p-2.5 rounded-lg">
+                      <div className={`${CARD_3D_SUB} p-2.5`}>
                         <p className="text-[11px] text-slate-400">{t('workedDays')}</p>
-                        <p className="text-sm font-bold text-white mt-0.5">{item.daysWorked} Days</p>
+                        <p className="text-sm font-extrabold text-white mt-0.5">{item.daysWorked} Days</p>
                       </div>
-                      <div className="bg-slate-950/70 p-2.5 rounded-lg">
+                      <div className={`${CARD_3D_SUB} p-2.5`}>
                         <p className="text-[11px] text-slate-400">{t('offDays')}</p>
-                        <p className="text-sm font-bold text-rose-400 mt-0.5">{item.offDays} Days</p>
+                        <p className="text-sm font-extrabold text-rose-400 mt-0.5">{item.offDays} Days</p>
                       </div>
                       {isAdmin && (
                         <>
-                          <div className="bg-slate-950/70 p-2.5 rounded-lg">
+                          <div className={`${CARD_3D_SUB} p-2.5`}>
                             <p className="text-[11px] text-slate-400">{t('monthlyTotalHours')}</p>
-                            <p className="text-sm font-bold text-emerald-400 mt-0.5">{formatHours(item.totalHours)}</p>
+                            <p className="text-sm font-extrabold text-emerald-400 mt-0.5">{formatHours(item.totalHours)}</p>
                           </div>
-                          <div className="bg-slate-950/70 p-2.5 rounded-lg">
+                          <div className={`${CARD_3D_SUB} p-2.5`}>
                             <p className="text-[11px] text-slate-400">{t('overtimeHours')}</p>
-                            <p className="text-sm font-bold text-amber-300 mt-0.5">{formatHours(item.totalOtHours)}</p>
+                            <p className="text-sm font-extrabold text-amber-300 mt-0.5">{formatHours(item.totalOtHours)}</p>
                           </div>
                         </>
                       )}
@@ -2870,8 +2964,11 @@ export default function App() {
         {activeTab === 'staff' && (
           <div className="space-y-4">
             {isAdmin && (
-              <form onSubmit={handleAddStaff} className="bg-slate-900/85 backdrop-blur-md p-4 rounded-xl border border-slate-800/80 space-y-3">
-                <h2 className="text-sm font-bold text-white">{t('addStaffTitle')}</h2>
+              <form onSubmit={handleAddStaff} className={`${CARD_3D} border-t-violet-400/50 p-4 space-y-3`}>
+                <h2 className="text-sm font-extrabold text-white flex items-center gap-2">
+                  <Users className="w-4 h-4 text-violet-400" />
+                  {t('addStaffTitle')}
+                </h2>
 
                 <div className="flex items-center gap-3 pt-1">
                   <label className="relative cursor-pointer shrink-0" title={t('roundPhotoTitle')}>
@@ -2879,10 +2976,10 @@ export default function App() {
                       <img
                         src={newStaffPhoto}
                         alt="New Staff"
-                        className="w-14 h-14 rounded-full object-cover border-2 border-emerald-500 shadow"
+                        className="w-14 h-14 rounded-full object-cover border-2 border-violet-400 shadow-[0_6px_14px_rgba(168,85,247,0.35)]"
                       />
                     ) : (
-                      <div className="w-14 h-14 rounded-full bg-slate-800 border-2 border-dashed border-emerald-500/50 flex flex-col items-center justify-center text-emerald-400">
+                      <div className="w-14 h-14 rounded-full bg-gradient-to-b from-slate-800 to-slate-950 border-t border-violet-400/50 border-b-2 border-black flex flex-col items-center justify-center text-violet-400 shadow-[0_6px_12px_rgba(0,0,0,0.65)]">
                         <Camera className="w-5 h-5" />
                         <span className="text-[8px] font-bold mt-0.5">PHOTO</span>
                       </div>
@@ -2896,13 +2993,13 @@ export default function App() {
                   </label>
 
                   <div className="flex-1">
-                    <p className="text-xs font-medium text-slate-200">{t('roundPhotoTitle')}</p>
+                    <p className="text-xs font-semibold text-slate-200">{t('roundPhotoTitle')}</p>
                     <p className="text-[11px] text-slate-400">{t('roundPhotoDesc')}</p>
                     {newStaffPhoto && (
                       <button
                         type="button"
                         onClick={() => setNewStaffPhoto('')}
-                        className="text-[11px] text-rose-400 mt-0.5 underline"
+                        className="text-[11px] text-rose-400 mt-0.5 underline font-semibold"
                       >
                         {t('removePhoto')}
                       </button>
@@ -2915,16 +3012,16 @@ export default function App() {
                   placeholder={t('staffNamePlaceholder')}
                   value={newStaffName}
                   onChange={(e) => setNewStaffName(e.target.value)}
-                  className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
+                  className={`${INPUT_3D} w-full text-sm px-3 py-2`}
                   required
                 />
 
                 <div>
-                  <label className="text-xs text-slate-400 block mb-1">{t('roleLabel')}</label>
+                  <label className="text-xs text-slate-300 font-semibold block mb-1">{t('roleLabel')}</label>
                   <select
                     value={newStaffRole}
                     onChange={(e) => setNewStaffRole(e.target.value)}
-                    className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
+                    className={`${INPUT_3D} w-full text-sm px-3 py-2`}
                   >
                     {ROLES.map(r => (
                       <option key={r} value={r}>{r}</option>
@@ -2933,11 +3030,11 @@ export default function App() {
                 </div>
 
                 <div>
-                  <label className="text-xs text-slate-400 block mb-1">{t('defaultBranchLabel')}</label>
+                  <label className="text-xs text-slate-300 font-semibold block mb-1">{t('defaultBranchLabel')}</label>
                   <select
                     value={newStaffBranch}
                     onChange={(e) => setNewStaffBranch(e.target.value)}
-                    className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
+                    className={`${INPUT_3D} w-full text-sm px-3 py-2`}
                   >
                     {BRANCHES.map(b => (
                       <option key={b} value={b}>{b}</option>
@@ -2947,7 +3044,7 @@ export default function App() {
 
                 <button
                   type="submit"
-                  className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2 rounded-lg text-sm flex items-center justify-center gap-1.5"
+                  className={`${BTN_3D_EMERALD} w-full py-2.5 rounded-xl text-sm flex items-center justify-center gap-1.5`}
                 >
                   <Plus className="w-4 h-4" /> {t('addStaffBtn')}
                 </button>
@@ -2960,13 +3057,13 @@ export default function App() {
 
                 if (isEditing) {
                   return (
-                    <div key={staff.id} className="bg-slate-900/95 backdrop-blur-md p-4 rounded-xl border border-emerald-500/50 space-y-3 shadow-lg">
+                    <div key={staff.id} className={`${CARD_3D} border-t-violet-400/70 p-4 space-y-3`}>
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-emerald-400 uppercase">{t('editStaffTitle')}</span>
+                        <span className="text-xs font-extrabold text-violet-300 uppercase">{t('editStaffTitle')}</span>
                         <button
                           type="button"
                           onClick={() => setEditingStaffId(null)}
-                          className="text-slate-400 hover:text-white text-xs flex items-center gap-1"
+                          className="text-slate-400 hover:text-white text-xs flex items-center gap-1 font-semibold"
                         >
                           <X className="w-4 h-4" /> {t('cancelBtn')}
                         </button>
@@ -2978,10 +3075,10 @@ export default function App() {
                             <img
                               src={editPhoto}
                               alt={editName}
-                              className="w-14 h-14 rounded-full object-cover border-2 border-emerald-500"
+                              className="w-14 h-14 rounded-full object-cover border-2 border-violet-400"
                             />
                           ) : (
-                            <div className="w-14 h-14 rounded-full bg-slate-800 border-2 border-dashed border-emerald-500/50 flex flex-col items-center justify-center text-emerald-400">
+                            <div className="w-14 h-14 rounded-full bg-slate-800 border-2 border-dashed border-violet-400/50 flex flex-col items-center justify-center text-violet-400">
                               <Camera className="w-5 h-5" />
                               <span className="text-[8px] font-bold mt-0.5">PHOTO</span>
                             </div>
@@ -2999,7 +3096,7 @@ export default function App() {
                             <button
                               type="button"
                               onClick={() => setEditPhoto('')}
-                              className="text-[11px] text-rose-400 underline"
+                              className="text-[11px] text-rose-400 underline font-semibold"
                             >
                               {t('removePhoto')}
                             </button>
@@ -3013,7 +3110,7 @@ export default function App() {
                           type="text"
                           value={editName}
                           onChange={(e) => setEditName(e.target.value)}
-                          className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-lg border border-slate-700"
+                          className={`${INPUT_3D} w-full text-sm px-3 py-2`}
                         />
                       </div>
 
@@ -3023,7 +3120,7 @@ export default function App() {
                           <select
                             value={editRole}
                             onChange={(e) => setEditRole(e.target.value)}
-                            className="w-full bg-slate-800 text-white text-xs px-2.5 py-2 rounded-lg border border-slate-700"
+                            className={`${INPUT_3D} w-full text-xs px-2.5 py-2`}
                           >
                             {ROLES.map(r => (
                               <option key={r} value={r}>{r}</option>
@@ -3035,7 +3132,7 @@ export default function App() {
                           <select
                             value={editBranch}
                             onChange={(e) => setEditBranch(e.target.value)}
-                            className="w-full bg-slate-800 text-white text-xs px-2.5 py-2 rounded-lg border border-slate-700"
+                            className={`${INPUT_3D} w-full text-xs px-2.5 py-2`}
                           >
                             {BRANCHES.map(b => (
                               <option key={b} value={b}>{b}</option>
@@ -3047,7 +3144,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => saveEditStaff(staff.id)}
-                        className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 rounded-lg text-xs flex items-center justify-center gap-1.5"
+                        className={`${BTN_3D_EMERALD} w-full py-2 rounded-xl text-xs flex items-center justify-center gap-1.5`}
                       >
                         <Check className="w-4 h-4" /> {t('saveChangesBtn')}
                       </button>
@@ -3056,22 +3153,22 @@ export default function App() {
                 }
 
                 return (
-                  <div key={staff.id} className="bg-slate-900/85 backdrop-blur-md p-3.5 rounded-xl border border-slate-800/80 flex justify-between items-center gap-2">
+                  <div key={staff.id} className={`${CARD_3D} p-3.5 flex justify-between items-center gap-2`}>
                     <div className="flex items-center gap-3 min-w-0">
                       <StaffAvatar staff={staff} size="md" />
                       <div className="min-w-0">
-                        <h4 className="font-semibold text-sm text-white truncate">{staff.name}</h4>
+                        <h4 className="font-extrabold text-sm text-white truncate">{staff.name}</h4>
                         <p className="text-xs text-slate-400 truncate">
-                          <span className="text-emerald-300 font-medium">{staff.role}</span> • <span className="text-emerald-400">{staff.defaultBranch}</span>
+                          <span className="text-violet-300 font-semibold">{staff.role}</span> • <span className="text-emerald-400">{staff.defaultBranch}</span>
                         </p>
                       </div>
                     </div>
                     {isAdmin && (
-                      <div className="flex items-center gap-1 shrink-0">
+                      <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           type="button"
                           onClick={() => startEditStaff(staff)}
-                          className="text-emerald-400 hover:bg-emerald-500/10 p-2 rounded-lg"
+                          className="bg-gradient-to-b from-slate-800 to-slate-900 text-emerald-400 hover:brightness-110 border-t border-emerald-400/35 border-b-2 border-slate-950 p-2 rounded-xl shadow-[0_4px_10px_rgba(0,0,0,0.6)] active:translate-y-0.5"
                           title={t('editStaffTitle')}
                         >
                           <Pencil className="w-4 h-4" />
@@ -3079,7 +3176,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => handleDeleteStaff(staff.id)}
-                          className="text-rose-400 hover:bg-rose-500/10 p-2 rounded-lg"
+                          className="bg-gradient-to-b from-rose-900/70 to-rose-950 text-rose-300 hover:brightness-110 border-t border-rose-400/35 border-b-2 border-black p-2 rounded-xl shadow-[0_4px_10px_rgba(0,0,0,0.6)] active:translate-y-0.5"
                           title={t('removeBtn')}
                         >
                           <Trash2 className="w-4 h-4" />
@@ -3095,8 +3192,8 @@ export default function App() {
 
         {activeTab === 'settings' && isAdmin && (
           <div className="space-y-4">
-            {/* Settings Sub-Tabs with Icons */}
-            <div className="bg-slate-900/90 backdrop-blur-md p-1.5 rounded-2xl border border-slate-800 grid grid-cols-3 gap-1.5 shadow-lg">
+            {/* 3D Settings Sub-Tabs with Colored Icons */}
+            <div className="bg-gradient-to-b from-slate-900/95 to-slate-950/95 backdrop-blur-xl p-2 rounded-2xl border border-t-slate-700/70 border-b-2 border-black grid grid-cols-3 gap-2 shadow-[0_10px_24px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.06)]">
               {settingsTabs.map(sub => {
                 const IconComp = sub.icon;
                 const active = settingsSubTab === sub.id;
@@ -3105,13 +3202,11 @@ export default function App() {
                     key={sub.id}
                     type="button"
                     onClick={() => setSettingsSubTab(sub.id)}
-                    className={`py-2.5 px-2 rounded-xl text-[11px] font-bold flex flex-col items-center justify-center gap-1 transition-all ${
-                      active
-                        ? 'bg-emerald-600 text-white shadow'
-                        : 'text-slate-300 hover:bg-slate-800/80'
+                    className={`py-2.5 px-2 rounded-xl text-[11px] font-extrabold flex flex-col items-center justify-center gap-1 transition-all ${
+                      active ? sub.activeStyle : sub.idleStyle
                     }`}
                   >
-                    <IconComp className={`w-4 h-4 ${active ? 'text-white' : 'text-emerald-400'}`} />
+                    <IconComp className={`w-4 h-4 ${active ? sub.iconActive : sub.iconIdle}`} />
                     <span className="truncate max-w-full">{sub.label}</span>
                   </button>
                 );
@@ -3121,8 +3216,8 @@ export default function App() {
             {/* Sub-Tab 1: Access & Language */}
             {settingsSubTab === 'access' && (
               <div className="space-y-3">
-                <div className="bg-slate-900/90 backdrop-blur-md p-4 rounded-2xl border border-slate-800 space-y-3">
-                  <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                <div className={`${CARD_3D} border-t-emerald-400/50 p-4 space-y-3`}>
+                  <h2 className="text-sm font-extrabold text-white flex items-center gap-2">
                     <Languages className="w-4 h-4 text-emerald-400" />
                     {t('languageTitle')}
                   </h2>
@@ -3139,10 +3234,10 @@ export default function App() {
                         key={item.code}
                         type="button"
                         onClick={() => handleLanguageChange(item.code)}
-                        className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all ${
+                        className={`py-2 px-3 rounded-xl text-xs font-extrabold transition-all ${
                           appLang === item.code
-                            ? 'bg-emerald-600 text-white border-emerald-400 shadow'
-                            : 'bg-slate-800/90 text-slate-300 border-slate-700 hover:bg-slate-700'
+                            ? `${BTN_3D_EMERALD} -translate-y-0.5`
+                            : 'bg-gradient-to-b from-slate-800 to-slate-900 text-slate-300 border-t border-slate-700/60 border-b-2 border-slate-950 hover:text-white'
                         }`}
                       >
                         {item.label}
@@ -3151,13 +3246,13 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="bg-slate-900/90 backdrop-blur-md p-4 rounded-2xl border border-slate-800 space-y-3">
+                <div className={`${CARD_3D} border-t-amber-400/50 p-4 space-y-3`}>
                   <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                      <Lock className="w-4 h-4 text-emerald-400" />
+                    <h2 className="text-sm font-extrabold text-white flex items-center gap-2">
+                      <Lock className="w-4 h-4 text-amber-400" />
                       {t('passwordsTitle')}
                     </h2>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                    <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/35 shadow-[0_3px_8px_rgba(245,158,11,0.2)]">
                       {t('devAccessOnlyTitle')}
                     </span>
                   </div>
@@ -3167,9 +3262,9 @@ export default function App() {
                   </p>
 
                   {!isPassSectionUnlocked ? (
-                    <div className="bg-slate-950/75 border border-slate-800 rounded-xl p-3 space-y-2.5">
+                    <div className={`${CARD_3D_SUB} p-3 space-y-2.5`}>
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-amber-300">{t('devAccessOnlyTitle')}</span>
+                        <span className="text-xs font-extrabold text-amber-300">{t('devAccessOnlyTitle')}</span>
                         <Lock className="w-3.5 h-3.5 text-amber-400" />
                       </div>
                       <p className="text-[11px] text-slate-400">
@@ -3184,24 +3279,24 @@ export default function App() {
                             if (passAccessError) setPassAccessError('');
                           }}
                           placeholder={t('devAccessPlaceholder')}
-                          className="flex-1 bg-slate-800 text-white text-xs px-3 py-2 rounded-xl border border-slate-700 focus:outline-none focus:border-emerald-500"
+                          className={`${INPUT_3D} flex-1 text-xs px-3 py-2`}
                         />
                         <button
                           type="button"
                           onClick={handleUnlockPasswordSection}
-                          className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3.5 py-2 rounded-xl text-xs shrink-0"
+                          className={`${BTN_3D_EMERALD} px-3.5 py-2 rounded-xl text-xs shrink-0`}
                         >
                           {t('devAccessUnlockBtn')}
                         </button>
                       </div>
                       {passAccessError && (
-                        <p className="text-[11px] text-rose-400 font-medium">{passAccessError}</p>
+                        <p className="text-[11px] text-rose-400 font-semibold">{passAccessError}</p>
                       )}
                     </div>
                   ) : (
                     <div className="space-y-2.5">
-                      <div className="flex items-center justify-between bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-3 py-2">
-                        <span className="text-[11px] font-bold text-emerald-300">{t('devAccessOnlyTitle')} • Unlocked</span>
+                      <div className="flex items-center justify-between bg-emerald-500/15 border border-emerald-400/35 rounded-xl px-3 py-2 shadow-[0_4px_10px_rgba(16,185,129,0.2)]">
+                        <span className="text-[11px] font-extrabold text-emerald-300">{t('devAccessOnlyTitle')} • Unlocked</span>
                         <button
                           type="button"
                           onClick={() => {
@@ -3209,7 +3304,7 @@ export default function App() {
                             setPassAccessInput('');
                             setPassAccessError('');
                           }}
-                          className="text-[11px] font-bold text-slate-300 hover:text-white underline"
+                          className="text-[11px] font-bold text-slate-200 hover:text-white underline"
                         >
                           {t('devAccessLockBtn')}
                         </button>
@@ -3220,19 +3315,19 @@ export default function App() {
                         value={newAdminPassInput}
                         onChange={(e) => setNewAdminPassInput(e.target.value)}
                         placeholder={t('newAdminPlaceholder')}
-                        className="w-full bg-slate-800 text-white text-xs px-3 py-2.5 rounded-xl border border-slate-700 focus:outline-none focus:border-emerald-500"
+                        className={`${INPUT_3D} w-full text-xs px-3 py-2.5`}
                       />
                       <input
                         type="password"
                         value={newViewerPassInput}
                         onChange={(e) => setNewViewerPassInput(e.target.value)}
                         placeholder={t('newViewerPlaceholder')}
-                        className="w-full bg-slate-800 text-white text-xs px-3 py-2.5 rounded-xl border border-slate-700 focus:outline-none focus:border-emerald-500"
+                        className={`${INPUT_3D} w-full text-xs px-3 py-2.5`}
                       />
                       <button
                         type="button"
                         onClick={handleSavePasswords}
-                        className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-3 rounded-xl text-xs transition-all"
+                        className={`${BTN_3D_EMERALD} w-full py-2.5 px-3 rounded-xl text-xs`}
                       >
                         {t('savePasswordsBtn')}
                       </button>
@@ -3245,13 +3340,13 @@ export default function App() {
             {/* Sub-Tab 2: Cloud Sync & Backup */}
             {settingsSubTab === 'sync' && (
               <div className="space-y-3">
-                <div className="bg-slate-900/90 backdrop-blur-md p-4 rounded-2xl border border-slate-800 space-y-3">
+                <div className={`${CARD_3D} border-t-sky-400/55 p-4 space-y-3`}>
                   <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                      <Cloud className="w-4 h-4 text-emerald-400" />
+                    <h2 className="text-sm font-extrabold text-white flex items-center gap-2">
+                      <Cloud className="w-4 h-4 text-sky-400" />
                       {t('cloudSyncTitle')}
                     </h2>
-                    <span className={`text-[10px] px-2 py-0.5 rounded-full border font-bold ${syncBadge.cls}`}>
+                    <span className={`text-[10px] px-2 py-0.5 rounded-full border font-extrabold ${syncBadge.cls}`}>
                       {syncBadge.label}
                     </span>
                   </div>
@@ -3265,12 +3360,12 @@ export default function App() {
                       value={syncRoomInput}
                       onChange={(e) => setSyncRoomInput(e.target.value)}
                       placeholder="shop-roster-main"
-                      className="flex-1 bg-slate-800 text-white text-xs font-mono px-3 py-2 rounded-xl border border-slate-700"
+                      className={`${INPUT_3D} flex-1 text-xs font-mono px-3 py-2`}
                     />
                     <button
                       type="button"
                       onClick={handleApplySyncRoom}
-                      className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3.5 py-2 rounded-xl text-xs"
+                      className="bg-gradient-to-b from-sky-400 via-sky-500 to-indigo-700 text-slate-950 font-extrabold border-t border-sky-200 border-b-2 border-indigo-950 px-3.5 py-2 rounded-xl text-xs shadow-[0_6px_14px_rgba(56,189,248,0.4)] active:translate-y-0.5"
                     >
                       {t('connectBtn')}
                     </button>
@@ -3282,16 +3377,16 @@ export default function App() {
                       pushStateToCloud();
                       showToast(t('toastForceSynced'));
                     }}
-                    className="w-full bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-bold py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5"
+                    className="w-full bg-gradient-to-b from-slate-800 to-slate-900 hover:from-slate-700 hover:to-slate-800 text-sky-300 border-t border-sky-400/40 border-b-2 border-slate-950 font-extrabold py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-[0_6px_14px_rgba(0,0,0,0.65)] active:translate-y-0.5"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     {t('forceSyncBtn')}
                   </button>
                 </div>
 
-                <div className="bg-slate-900/90 backdrop-blur-md p-4 rounded-2xl border border-slate-800 space-y-3">
-                  <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                    <Download className="w-4 h-4 text-emerald-400" />
+                <div className={`${CARD_3D} border-t-indigo-400/50 p-4 space-y-3`}>
+                  <h2 className="text-sm font-extrabold text-white flex items-center gap-2">
+                    <Download className="w-4 h-4 text-sky-400" />
                     {t('backupTitle')}
                   </h2>
                   <p className="text-xs text-slate-400">
@@ -3302,13 +3397,13 @@ export default function App() {
                     <button
                       type="button"
                       onClick={handleExportBackup}
-                      className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5"
+                      className="bg-gradient-to-b from-sky-400 via-sky-500 to-indigo-700 text-slate-950 font-extrabold border-t border-sky-200 border-b-2 border-indigo-950 py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-[0_6px_14px_rgba(56,189,248,0.35)] active:translate-y-0.5"
                     >
                       <Download className="w-4 h-4" />
                       {t('exportBackupBtn')}
                     </button>
 
-                    <label className="bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+                    <label className="bg-gradient-to-b from-slate-800 to-slate-900 hover:from-slate-700 hover:to-slate-800 text-sky-300 border-t border-sky-400/40 border-b-2 border-slate-950 font-extrabold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-[0_6px_14px_rgba(0,0,0,0.65)] active:translate-y-0.5">
                       <Upload className="w-4 h-4" />
                       {t('importBackupBtn')}
                       <input
@@ -3326,14 +3421,14 @@ export default function App() {
             {/* Sub-Tab 3: Shop & Theme */}
             {settingsSubTab === 'shop' && (
               <div className="space-y-3">
-                <div className="bg-slate-900/90 backdrop-blur-md p-4 rounded-2xl border border-slate-800 space-y-3">
-                  <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                    <Store className="w-4 h-4 text-emerald-400" />
+                <div className={`${CARD_3D} border-t-amber-400/55 p-4 space-y-3`}>
+                  <h2 className="text-sm font-extrabold text-white flex items-center gap-2">
+                    <Store className="w-4 h-4 text-amber-400" />
                     {t('shopIdentityTitle')}
                   </h2>
 
                   <div>
-                    <label className="text-xs text-slate-400 block mb-1">{t('shopNameLabel')}</label>
+                    <label className="text-xs text-slate-300 font-semibold block mb-1">{t('shopNameLabel')}</label>
                     <input
                       type="text"
                       value={shopName}
@@ -3342,7 +3437,7 @@ export default function App() {
                         pushStateToCloud({ shopName: e.target.value });
                       }}
                       placeholder="Shop Name"
-                      className="w-full bg-slate-800 text-white text-sm px-3 py-2 rounded-xl border border-slate-700"
+                      className={`${INPUT_3D} w-full text-sm px-3 py-2`}
                     />
                   </div>
 
@@ -3351,16 +3446,16 @@ export default function App() {
                       <img
                         src={shopLogo}
                         alt="Preview"
-                        className="w-14 h-14 rounded-xl object-cover border border-emerald-500/50 shrink-0"
+                        className="w-14 h-14 rounded-xl object-cover border-2 border-amber-400/60 shadow-[0_6px_14px_rgba(245,158,11,0.25)] shrink-0"
                       />
                     ) : (
-                      <div className="w-14 h-14 rounded-xl bg-slate-800 border border-dashed border-slate-600 flex items-center justify-center text-slate-500 shrink-0">
+                      <div className="w-14 h-14 rounded-xl bg-slate-900 border border-dashed border-amber-400/40 flex items-center justify-center text-amber-400 shrink-0">
                         <Store className="w-6 h-6" />
                       </div>
                     )}
 
                     <div className="flex-1 flex gap-2">
-                      <label className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 px-3 rounded-xl text-xs text-center cursor-pointer flex items-center justify-center gap-1.5">
+                      <label className="flex-1 bg-gradient-to-b from-amber-300 via-amber-500 to-orange-600 text-slate-950 font-extrabold border-t border-amber-100/80 border-b-2 border-orange-950 py-2.5 px-3 rounded-xl text-xs text-center cursor-pointer flex items-center justify-center gap-1.5 shadow-[0_6px_14px_rgba(245,158,11,0.35)] active:translate-y-0.5">
                         <ImageIcon className="w-4 h-4" />
                         {shopLogo ? t('changeLogoBtn') : t('uploadLogoBtn')}
                         <input
@@ -3374,7 +3469,7 @@ export default function App() {
                       {shopLogo && (
                         <button
                           onClick={removeShopLogo}
-                          className="bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 border border-rose-500/30 px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1"
+                          className="bg-gradient-to-b from-rose-900/80 to-rose-950 text-rose-300 border-t border-rose-400/40 border-b-2 border-black px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1 shadow-[0_4px_10px_rgba(0,0,0,0.6)] active:translate-y-0.5"
                         >
                           <X className="w-4 h-4" />
                         </button>
@@ -3383,9 +3478,9 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="bg-slate-900/90 backdrop-blur-md p-4 rounded-2xl border border-slate-800 space-y-3">
-                  <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-emerald-400" />
+                <div className={`${CARD_3D} border-t-amber-400/45 p-4 space-y-3`}>
+                  <h2 className="text-sm font-extrabold text-white flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-amber-400" />
                     {t('posterStylesTitle')}
                   </h2>
                   <div className="grid grid-cols-2 gap-2">
@@ -3397,21 +3492,25 @@ export default function App() {
                           setSelectedPosterId(poster.id);
                           pushStateToCloud({ selectedPosterId: poster.id });
                         }}
-                        className={`py-2 px-2.5 rounded-xl text-xs font-bold border text-left transition-all ${
+                        className={`py-2 px-2.5 rounded-xl text-xs font-extrabold border text-left flex items-center justify-between gap-1.5 transition-all ${
                           selectedPosterId === poster.id
-                            ? 'bg-slate-800 text-white border-emerald-400'
-                            : 'bg-slate-950/70 text-slate-300 border-slate-800'
+                            ? 'bg-gradient-to-b from-slate-800 to-slate-900 text-white border-amber-400 shadow-[0_6px_14px_rgba(245,158,11,0.28)] -translate-y-0.5'
+                            : 'bg-slate-950/80 text-slate-300 border-slate-800 hover:border-slate-700'
                         }`}
                       >
-                        {poster.label}
+                        <span className="truncate">{poster.label}</span>
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: poster.accent, boxShadow: `0 0 8px ${poster.accent}` }}
+                        />
                       </button>
                     ))}
                   </div>
                 </div>
 
-                <div className="bg-slate-900/90 backdrop-blur-md p-4 rounded-2xl border border-slate-800 space-y-3">
-                  <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                    <ImageIcon className="w-4 h-4 text-emerald-400" />
+                <div className={`${CARD_3D} border-t-amber-400/45 p-4 space-y-3`}>
+                  <h2 className="text-sm font-extrabold text-white flex items-center gap-2">
+                    <ImageIcon className="w-4 h-4 text-amber-400" />
                     {t('bgPhotoTitle')}
                   </h2>
                   <p className="text-xs text-slate-400">
@@ -3419,7 +3518,7 @@ export default function App() {
                   </p>
 
                   <div className="flex gap-2">
-                    <label className="flex-1 bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 font-semibold py-2.5 px-3 rounded-xl text-xs text-center cursor-pointer flex items-center justify-center gap-1.5">
+                    <label className="flex-1 bg-gradient-to-b from-slate-800 to-slate-900 hover:from-slate-700 hover:to-slate-800 text-amber-300 border-t border-amber-400/40 border-b-2 border-slate-950 font-extrabold py-2.5 px-3 rounded-xl text-xs text-center cursor-pointer flex items-center justify-center gap-1.5 shadow-[0_6px_14px_rgba(0,0,0,0.65)] active:translate-y-0.5">
                       <ImageIcon className="w-4 h-4" />
                       {bgImage ? t('changeBgBtn') : t('chooseBgBtn')}
                       <input
@@ -3433,7 +3532,7 @@ export default function App() {
                     {bgImage && (
                       <button
                         onClick={removeBgImage}
-                        className="bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 border border-rose-500/30 px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1"
+                        className="bg-gradient-to-b from-rose-900/80 to-rose-950 text-rose-300 border-t border-rose-400/40 border-b-2 border-black px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1 shadow-[0_4px_10px_rgba(0,0,0,0.6)] active:translate-y-0.5"
                       >
                         <X className="w-4 h-4" /> {t('removeBtn')}
                       </button>
@@ -3444,7 +3543,7 @@ export default function App() {
                     <div className="pt-2 space-y-1.5">
                       <div className="flex justify-between text-xs text-slate-300">
                         <span>{t('bgDarknessLabel')}</span>
-                        <span className="font-bold text-emerald-400">{bgOverlay}%</span>
+                        <span className="font-bold text-amber-400">{bgOverlay}%</span>
                       </div>
                       <input
                         type="range"
@@ -3452,22 +3551,22 @@ export default function App() {
                         max="95"
                         value={bgOverlay}
                         onChange={(e) => setBgOverlay(Number(e.target.value))}
-                        className="w-full accent-emerald-500"
+                        className="w-full accent-amber-400"
                       />
                     </div>
                   )}
                 </div>
 
-                <div className="bg-gradient-to-br from-slate-900/95 to-slate-800/95 backdrop-blur-md p-5 rounded-2xl border border-emerald-500/30 text-center space-y-2 shadow-lg">
-                  <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-emerald-500/10 text-emerald-400 mb-1">
+                <div className={`${CARD_3D} border-t-emerald-400/50 p-5 text-center space-y-2`}>
+                  <div className="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-gradient-to-b from-emerald-400/25 to-emerald-800/25 border-t border-emerald-300/50 border-b-2 border-emerald-950 text-emerald-400 mb-1 shadow-[0_6px_14px_rgba(16,185,129,0.3)]">
                     <Code2 className="w-5 h-5" />
                   </div>
-                  <p className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">{t('developedByLabel')}</p>
-                  <h3 className="text-base font-bold text-white tracking-wide">RUMESH DILSHAN EKANAYAKE</h3>
+                  <p className="text-[11px] uppercase tracking-wider text-slate-400 font-bold">{t('developedByLabel')}</p>
+                  <h3 className="text-base font-extrabold text-white tracking-wide">RUMESH DILSHAN EKANAYAKE</h3>
                   <div className="pt-1">
                     <a
                       href="tel:0701418815"
-                      className="inline-flex items-center gap-2 bg-slate-950/80 hover:bg-slate-950 text-emerald-400 font-semibold text-sm px-4 py-2 rounded-full border border-slate-700"
+                      className="inline-flex items-center gap-2 bg-gradient-to-b from-slate-800 to-slate-950 hover:brightness-110 text-emerald-400 font-bold text-sm px-4 py-2 rounded-full border-t border-emerald-400/35 border-b-2 border-black shadow-[0_6px_14px_rgba(0,0,0,0.7)] active:translate-y-0.5"
                     >
                       <Phone className="w-4 h-4" />
                       0701418815
@@ -3485,37 +3584,25 @@ export default function App() {
         </footer>
       </main>
 
-      <nav className="fixed bottom-0 left-0 right-0 bg-slate-900/90 backdrop-blur-md border-t border-slate-800/80 flex justify-around py-2 z-20">
-        <button
-          onClick={() => setActiveTab('roster')}
-          className={`flex flex-col items-center gap-1 px-3 py-1 rounded-lg ${activeTab === 'roster' ? 'text-emerald-400' : 'text-slate-400'}`}
-        >
-          <Clock className="w-5 h-5" />
-          <span className="text-[10px] font-medium">{t('navRoster')}</span>
-        </button>
-        <button
-          onClick={() => setActiveTab('report')}
-          className={`flex flex-col items-center gap-1 px-3 py-1 rounded-lg ${activeTab === 'report' ? 'text-emerald-400' : 'text-slate-400'}`}
-        >
-          <BarChart3 className="w-5 h-5" />
-          <span className="text-[10px] font-medium">{t('navReport')}</span>
-        </button>
-        <button
-          onClick={() => setActiveTab('staff')}
-          className={`flex flex-col items-center gap-1 px-3 py-1 rounded-lg ${activeTab === 'staff' ? 'text-emerald-400' : 'text-slate-400'}`}
-        >
-          <Users className="w-5 h-5" />
-          <span className="text-[10px] font-medium">{t('navStaff')}</span>
-        </button>
-        {isAdmin && (
-          <button
-            onClick={() => setActiveTab('settings')}
-            className={`flex flex-col items-center gap-1 px-3 py-1 rounded-lg ${activeTab === 'settings' ? 'text-emerald-400' : 'text-slate-400'}`}
-          >
-            <Settings className="w-5 h-5" />
-            <span className="text-[10px] font-medium">{t('navSettings')}</span>
-          </button>
-        )}
+      {/* 3D Bottom Navigation Bar with Colored Active Tabs */}
+      <nav className="fixed bottom-0 left-0 right-0 bg-gradient-to-b from-slate-900/95 to-black/95 backdrop-blur-xl border-t border-t-slate-700/70 flex justify-around px-2 py-2 z-20 shadow-[0_-10px_28px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)]">
+        {bottomNavTabs.map(tab => {
+          const IconComp = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex flex-col items-center gap-1 px-3 py-1.5 rounded-2xl transition-all ${
+                isActive ? tab.activeBtn : tab.idleBtn
+              }`}
+            >
+              <IconComp className={`w-5 h-5 transition-all ${isActive ? tab.iconActive : tab.iconIdle}`} />
+              <span className="text-[10px] font-extrabold tracking-tight">{tab.label}</span>
+            </button>
+          );
+        })}
       </nav>
     </div>
   );
